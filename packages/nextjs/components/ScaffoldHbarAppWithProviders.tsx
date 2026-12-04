@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppProgressBar as ProgressBar } from "next-nprogress-bar";
 import { Toaster } from "react-hot-toast";
@@ -12,6 +13,8 @@ import { HederaWalletConnectProvider } from "~~/services/web3/hederaWalletConnec
 import { wagmiConfig } from "~~/services/web3/wagmiConfig";
 
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {
+  // The operator dashboard has its own header and no wallet.
+  if (usePathname().startsWith("/dashboard")) return <>{children}</>;
   return (
     <>
       <div className="flex flex-col min-h-screen">

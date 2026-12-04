@@ -1,0 +1,169 @@
+/**
+ * Pure view logic for the operator dashboard (/dashboard). No I/O here, so it
+ * is shared by server pages and tests. Shapes follow agents/README.md: the
+ * borrower adapter (ens/) and the underwriting service's GET /loans.
+ */
+
+export type Receipt = {
+  transactionId: string;
+  payerAccountId: string;
+  payToAccountId: string;
+  amountTinybar: string;
+};
+
+export type Borrower = {
+  name: string;
+  accountId: string;
+  repaymentAccountId: string;
+  paymentLocked: boolean;
+  lockReference: string;
+  observedAt: string;
+  receipts: Receipt[];
+};
+
+export type LoanStatus =
+  | "denied"
+  | "needs_approval"
+  | "approved"
+  | "disbursing"
+  | "disbursed"
+  | "execution_unknown"
+  | "repaid"
+  | "expired";
+
+export type Loan = {
+  id: string;
+  request: { requestId: string; borrowerName: string; amountTinybar: string };
+  status: LoanStatus;
+  createdAt: string;
+  expiresAt: string;
+  amountTinybar: string;
+  feeTinybar: string;
+  outstandingTinybar: string;
+  creditLimitTinybar: string;
+  reasoning: string;
+  decisionHash: string;
+  transactionId?: string;
+};
+
+export type AuditEvent = {
+  id: string;
+  loanId: string;
+  type: string;
+  createdAt: string;
+  details: Record<string, string>;
+  hcs?: { transactionId: string; sequenceNumber: string };
+};
+
+// The underwriter's policy (agents/src/domain.ts POLICY).
+export const TINYBAR_PER_HBAR = 100_000_000n;
+export const POOL_LIMIT_TINYBAR = 500_000_000n;
+export const MAX_BORROWER_DEBT_TINYBAR = 100_000_000n;
+export const HUMAN_APPROVAL_ABOVE_TINYBAR = 10_000_000n;
+const REVENUE_MULTIPLE = 2n;
+
+// Statuses whose outstanding amount is still owed or reserved.
+const DEBT_STATUSES: ReadonlySet<LoanStatus> = new Set(["approved", "disbursing", "disbursed", "execution_unknown"]);
+
+export const BORROWER_NAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.namelien\.eth$/;
+
+/** Integer tinybar to an HBAR string without float rounding: 5250000 -> "0.0525". */
+export function formatHbar(tinybar: bigint | string): string {
+  const value = BigInt(tinybar);
+  const sign = value < 0n ? "-" : "";
+  const abs = value < 0n ? -value : value;
+  const fraction = (abs % TINYBAR_PER_HBAR).toString().padStart(8, "0").replace(/0+$/, "");
+  return `${sign}${abs / TINYBAR_PER_HBAR}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function earnedTinybar(borrower: Borrower): bigint {
+  return borrower.receipts.reduce((sum, receipt) => sum + BigInt(receipt.amountTinybar), 0n);
+}
+
+/** The underwriter's ceiling before existing debt: twice verified revenue, capped per borrower. */
+export function creditLimitTinybar(borrower: Borrower): bigint {
+  const limit = earnedTinybar(borrower) * REVENUE_MULTIPLE;
+  return limit < MAX_BORROWER_DEBT_TINYBAR ? limit : MAX_BORROWER_DEBT_TINYBAR;
+}
+
+export function owedTinybar(loans: Loan[], name?: string): bigint {
+  return loans
+    .filter(loan => DEBT_STATUSES.has(loan.status) && (name === undefined || loan.request.borrowerName === name))
+    .reduce((sum, loan) => sum + BigInt(loan.outstandingTinybar), 0n);
+}
+
+export function awaitingApproval(loans: Loan[], now: number): Loan[] {
+  return loans
+    .filter(loan => loan.status === "needs_approval" && Date.parse(loan.expiresAt) > now)
+    .sort((a, b) => Date.parse(a.expiresAt) - Date.parse(b.expiresAt));
+}
+
+export type HistoryFilter = "all" | "sent" | "declined" | "repaid";
+
+const STATUS_LABEL: Record<LoanStatus, string> = {
+  denied: "Declined",
+  needs_approval: "Waiting for approval",
+  approved: "Sending",
+  disbursing: "Sending",
+  disbursed: "Sent",
+  execution_unknown: "Outcome unknown",
+  repaid: "Repaid",
+  expired: "Expired",
+};
+
+export function statusLabel(status: LoanStatus): string {
+  return STATUS_LABEL[status];
+}
+
+export function loanHistory(loans: Loan[], filter: HistoryFilter, now: number): Loan[] {
+  const waiting = new Set(awaitingApproval(loans, now).map(loan => loan.id));
+  const matches: Record<HistoryFilter, (loan: Loan) => boolean> = {
+    all: () => true,
+    sent: loan => loan.status === "disbursed",
+    declined: loan => loan.status === "denied",
+    repaid: loan => loan.status === "repaid",
+  };
+  return loans
+    .filter(loan => !waiting.has(loan.id) && matches[filter](loan))
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+}
+
+/** The newest event of a loan that reached HCS. */
+export function latestAudit(events: AuditEvent[], loanId: string): AuditEvent | undefined {
+  return events.filter(event => event.loanId === loanId && event.hcs).at(-1);
+}
+
+/**
+ * The ENS route may be released only after the loan is repaid and the
+ * repayment is on HCS (agents/README.md, "Apurva: dashboard and ENS release"),
+ * and only when nothing else is owed under the name.
+ */
+export function releaseReady(name: string, loans: Loan[], events: AuditEvent[]): boolean {
+  const own = loans.filter(loan => loan.request.borrowerName === name);
+  if (owedTinybar(own) > 0n || own.some(loan => loan.status === "needs_approval")) return false;
+  return own.some(
+    loan =>
+      loan.status === "repaid" &&
+      events.some(event => event.loanId === loan.id && event.type === "repayment" && event.hcs),
+  );
+}
+
+/** SDK (`0.0.1@123.456`) or mirror (`0.0.1-123-456`) id to a HashScan link. */
+export function hashscanTransaction(transactionId: string): string {
+  const mirror = transactionId.replace(/^(0\.0\.\d+)@(\d+)\.(\d+)$/, "$1-$2-$3");
+  return `https://hashscan.io/testnet/transaction/${encodeURIComponent(mirror)}`;
+}
+
+/** `sepolia:0x…` lock reference to an Etherscan link, or undefined. */
+export function lockTransactionUrl(lockReference: string): string | undefined {
+  const match = /^sepolia:(0x[0-9a-fA-F]{64})$/.exec(lockReference);
+  return match ? `https://sepolia.etherscan.io/tx/${match[1]}` : undefined;
+}
+
+export function shortHash(hash: string): string {
+  return hash.length > 12 ? `${hash.slice(0, 6)}…${hash.slice(-4)}` : hash;
+}
+
+export function label(name: string): string {
+  return name.replace(/\.namelien\.eth$/, "");
+}
