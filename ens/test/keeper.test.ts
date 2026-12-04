@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { AddressInfo } from "node:net";
+import { createKeeper, lockTarget, releaseDecision, type KeeperLoan, type LoanBook, type NameView } from "../src/keeper.ts";
+
+const NAME = "bob.namelien.eth";
+const OWN = "0.0.11724604";
+const REPAY = "0.0.11724603";
+const TOKEN = "k".repeat(40);
+const locked: NameView = { name: NAME, accountId: OWN, routeAccountId: REPAY, savedRepaymentAccountId: REPAY };
+
+function loan(id: string, status: string, outstanding = "0", repaymentAccountId = REPAY): KeeperLoan {
+  return { id, request: { borrowerName: NAME }, status, outstandingTinybar: outstanding, context: { borrower: { repaymentAccountId } } };
+}
+const onHcs = (loanId: string) => ({ loanId, type: "repayment", hcs: { transactionId: "0.0.1@1.2", sequenceNumber: "9" } });
+
+test("releases only when every loan is repaid and on HCS", () => {
+  const repaid: LoanBook = { loans: [loan("loan-0001", "repaid"), loan("loan-0002", "denied")], events: [onHcs("loan-0001")] };
+  assert.deepEqual(releaseDecision(locked, repaid), { release: true, repaymentAccountId: REPAY });
+
+  const cases: [LoanBook, RegExp][] = [
+    [{ loans: [], events: [] }, /no loans/],
+    [{ loans: [loan("loan-0001", "disbursed", "5250000")], events: [] }, /disbursed/],
+    [{ loans: [loan("loan-0001", "repaid"), loan("loan-0002", "needs_approval")], events: [onHcs("loan-0001")] }, /needs_approval/],
+    [{ loans: [loan("loan-0001", "repaid")], events: [] }, /not on HCS/],
+    [{ loans: [loan("loan-0001", "repaid")], events: [{ ...onHcs("loan-0001"), hcs: undefined }] }, /not on HCS/],
+    [{ loans: [loan("loan-0001", "repaid", "0", "0.0.999")], events: [onHcs("loan-0001")] }, /by hand/],
+    [{ loans: [loan("loan-0001", "denied")], events: [] }, /nothing repaid/],
+  ];
+  for (const [book, reason] of cases) {
+    const decision = releaseDecision(locked, book);
+    assert.equal(decision.release, false);
+    assert.match((decision as { reason: string }).reason, reason);
+  }
+  assert.match((releaseDecision({ ...locked, routeAccountId: OWN }, repaid) as { reason: string }).reason, /already released/);
+});
+
+test("lock target prefers the saved repayment account", () => {
+  assert.equal(lockTarget({ ...locked, routeAccountId: OWN }), REPAY);
+  assert.equal(lockTarget({ name: NAME, accountId: OWN, routeAccountId: REPAY }), REPAY); // issued before the record existed
+  assert.equal(lockTarget({ name: NAME, accountId: OWN, routeAccountId: OWN }), undefined);
+});
+
+function fakeChain(view: NameView, book: LoanBook) {
+  const writes: { name: string; accountId: string; saveRepayment?: string }[] = [];
+  const keeper = createKeeper({
+    keeperToken: TOKEN,
+    log: () => {},
+    loans: async () => book,
+    readName: async (name) => (name === NAME ? { ...view } : undefined),
+    setRoute: async (name, accountId, saveRepayment) => {
+      writes.push({ name, accountId, saveRepayment });
+      view.routeAccountId = accountId;
+      if (saveRepayment) view.savedRepaymentAccountId = saveRepayment;
+      return { transactionHash: `0x${"ab".repeat(32)}`, blockNumber: 100n };
+    },
+  });
+  return { keeper, writes, view };
+}
+
+test("a sweep releases once, saving the repayment account, then leaves it", async () => {
+  const chain = fakeChain({ name: NAME, accountId: OWN, routeAccountId: REPAY }, { loans: [loan("loan-0001", "repaid")], events: [onHcs("loan-0001")] });
+  const first = await chain.keeper.sweep();
+  assert.equal(first[0].released?.blockNumber, 100n);
+  assert.deepEqual(chain.writes, [{ name: NAME, accountId: OWN, saveRepayment: REPAY }]);
+  const second = await chain.keeper.sweep();
+  assert.equal(second[0].reason, "already released");
+  assert.equal(chain.writes.length, 1);
+});
+
+test("POST /lock points a released name back at its repayment account", async () => {
+  const chain = fakeChain({ ...locked, routeAccountId: OWN }, { loans: [], events: [] });
+  chain.keeper.server.listen(0, "127.0.0.1");
+  await new Promise((resolve) => chain.keeper.server.once("listening", resolve));
+  const { port } = chain.keeper.server.address() as AddressInfo;
+  const post = (path: string, token = TOKEN) =>
+    fetch(`http://127.0.0.1:${port}${path}`, { method: "POST", headers: { Authorization: `Bearer ${token}` } });
+  try {
+    assert.equal((await post(`/lock/${NAME}`, "wrong".repeat(10))).status, 401);
+    assert.equal((await post("/lock/alice.namelien.eth")).status, 404);
+    const response = await post(`/lock/${NAME}`);
+    assert.equal(response.status, 200);
+    const body = await response.json();
+    assert.equal(body.changed, true);
+    assert.equal(body.repaymentAccountId, REPAY);
+    assert.match(body.lockReference, /^sepolia:0x/);
+    assert.deepEqual(chain.writes, [{ name: NAME, accountId: REPAY, saveRepayment: undefined }]);
+    // Already locked: no second transaction.
+    assert.equal((await (await post(`/lock/${NAME}`)).json()).changed, false);
+    assert.equal(chain.writes.length, 1);
+  } finally {
+    chain.keeper.server.close();
+  }
+});

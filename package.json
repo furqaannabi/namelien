@@ -20,6 +20,7 @@
     "ens:check-types": "npm --prefix ens run check-types",
     "ens:show": "npm --prefix ens run show --",
     "ens:adapter": "npm --prefix ens run adapter",
+    "ens:keeper": "npm --prefix ens run keeper",
     "agents:sweep": "npm --prefix agents run sweep --",
     "format": "yarn next:format && yarn hardhat:format",
     "infra:up": "sh -c 'if docker compose version >/dev/null 2>&1; then docker compose up -d --build; else docker-compose up -d --build; fi'",

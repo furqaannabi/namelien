@@ -52,6 +52,11 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
                   ? "Locked. Customers paying this name pay Namelien until the loan is repaid."
                   : "Locked. Customers paying this name pay Namelien, and it can borrow."}
             </>
+          ) : b.repaymentAccountId === b.accountId ? (
+            <>
+              <LockMark locked={false} />
+              Released. Payments go to {label(name)}&apos;s own account. It is locked again before its next loan.
+            </>
           ) : (
             <>
               <LockMark locked={false} />
@@ -142,8 +147,8 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
                 </h2>
                 <p className="mt-1.5 mb-0 text-sm text-[#6B6B6B]">
                   {canRelease
-                    ? "The loan is repaid and recorded on HCS. Point the route back to the borrower's own account:"
-                    : "Possible once the loan is repaid and the repayment is recorded on HCS."}
+                    ? "Repaid and recorded on HCS. The keeper releases it within a minute; if it isn't running:"
+                    : "Happens automatically once the loan is repaid and the repayment is recorded on HCS."}
                 </p>
                 {canRelease && (
                   <code className="font-mono block mt-3 text-[13px] bg-[#F5F5F5] px-3 py-2 break-all">
@@ -151,15 +156,9 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
                   </code>
                 )}
               </div>
-              {!canRelease && (
-                <button
-                  type="button"
-                  disabled
-                  className="min-h-11 px-5 border border-[#E6E6E6] bg-white text-[#8A8A8A] text-[15px] cursor-not-allowed"
-                >
-                  Release name
-                </button>
-              )}
+              <span className="font-mono text-[13px] text-[#6B6B6B]">
+                {canRelease ? "Releasing" : owed > 0n ? "Waiting for repayment" : "Automatic"}
+              </span>
             </section>
           )}
         </>
