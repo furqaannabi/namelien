@@ -54,7 +54,7 @@ For real payments and lending, configure each service's `.env` from its example 
 ## Deployment
 
 - **App:** [namelien.vercel.app](https://namelien.vercel.app), deployed by Vercel from `main`.
-- **Backend:** one EC2 host behind nginx at `hack.furqaannabi.com`: the x402 facilitator (`/facilitator/`), the ENS adapter (`/adapter/`), the underwriting API (`/loans`), MinIO's signed file URLs (`/x402-files/`), and the repayment sweeper. The adapter and API require their tokens.
+- **Backend:** one EC2 host behind nginx at `hack.furqaannabi.com`: the x402 facilitator (`/facilitator/`), the ENS adapter (`/adapter/`), the underwriting API (`/loans`), MinIO's signed file URLs (`/x402-files/`), the repayment sweeper, and the ENS keeper, which releases a name once its loans are repaid. The adapter and API require their tokens; the keeper only listens on the host.
 - **Continuous deployment:** a push to `main` that touches `agents/`, `ens/`, `facilitator/` or `deploy/` runs the tests, then [deploys to EC2](.github/workflows/deploy-ec2.yml) with the scripts in [`deploy/`](deploy/). Secrets stay in the host's `.env` files.
 
 ## Project structure
