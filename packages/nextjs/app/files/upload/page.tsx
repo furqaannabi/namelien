@@ -18,6 +18,8 @@ import { getParsedError, notification } from "~~/utils/scaffold-hbar";
 import { hbarToTinybar } from "~~/utils/x402";
 
 const HEDERA_ID_RE = /^\d+\.\d+\.\d+$/;
+// A Namelien borrower is paid through its name, so payments follow its ENS payment record.
+const ENS_NAME_RE = /^(?=.{1,253}$)[a-z0-9]+(?:[-.][a-z0-9]+)*\.eth$/;
 
 /** SHA-256 of a file's bytes, as a `bytes32` hex string for on-chain integrity. */
 async function sha256Hex(file: File): Promise<Hex> {
@@ -73,8 +75,8 @@ const UploadFile: NextPage = () => {
     if (!file || !hederaAccountId || !ownerEvmAddress || !registryAddress || !provider) return;
 
     const payToTrimmed = effectivePayTo.trim();
-    if (!HEDERA_ID_RE.test(payToTrimmed)) {
-      notification.error("Enter a valid payout account id (e.g. 0.0.1234)");
+    if (!HEDERA_ID_RE.test(payToTrimmed) && !ENS_NAME_RE.test(payToTrimmed)) {
+      notification.error("Enter a payout account id (e.g. 0.0.1234) or a name like bob.namelien.eth");
       return;
     }
 
@@ -233,7 +235,9 @@ const UploadFile: NextPage = () => {
             onChange={e => setPayTo(e.target.value)}
           />
           <span className="text-xs text-base-content/50">
-            {hederaAccountId ? `Defaults to your account ${hederaAccountId}` : "Your Hedera account id (0.0.x)"}
+            {hederaAccountId
+              ? `Defaults to your account ${hederaAccountId}, or enter your name.namelien.eth`
+              : "Your Hedera account id (0.0.x) or name.namelien.eth"}
           </span>
         </label>
 

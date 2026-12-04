@@ -60,7 +60,7 @@ One TypeScript service:
 
 ## Build plan
 
-Implementation update: Chanchal's underwriting, risk review, credit limits, exact human approvals, durable execution/repayment state and Hedera/HCS adapters are in [agents/](../agents/README.md), with an offline demo and automated tests. The live ENS/settlement evidence adapter, payment routing, repayment sweep and dashboard must still be connected by the team. The service uses a persistent local loan book with HCS audit events; it does not replay its operational loan book from HCS. [Recording checklist](UNDERWRITING_DEMO.md).
+Implementation update: Chanchal's underwriting, risk review, credit limits, exact human approvals, durable execution/repayment state and Hedera/HCS adapters are in [agents/](../agents/README.md), with an offline demo and automated tests. The live ENS/settlement evidence adapter, payment routing, repayment sweep and dashboard must still be connected by the team. The service uses a persistent local loan book with HCS audit events; it does not replay its operational loan book from HCS. [Recording checklist](UNDERWRITING_DEMO.md). Furqaan's money side (testnet account setup, pay-by-name routing, the borrower evidence adapter, ENS-aware buyer and repayment sweep; sweep chosen over a splitter) is in [MONEY.md](MONEY.md). Note for the ENS row: ENSIP-31 only names the preferred asset and chain, so the record that redirects payments, and must be locked, is the name's Hedera address record.
 
 Everything in the Dec 3 and Dec 4 rows must work by the end of Dec 4.
 

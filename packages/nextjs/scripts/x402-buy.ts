@@ -9,9 +9,14 @@
  *   RESOURCE_URL="http://localhost:3000/api/files/<fileId>/download" \
  *   BUYER_ACCOUNT_ID=0.0.xxxx \
  *   BUYER_PRIVATE_KEY=0x... \
+ *   [PAY_TO_NAME=bob.namelien.eth] \
  *   [X402_NETWORK=hedera:testnet] [OUTPUT=./downloaded.bin] \
  *   yarn x402:buy
+ *
+ * With PAY_TO_NAME the buyer pays by name: it resolves the name's payment
+ * record itself and refuses any challenge whose payTo is a different account.
  */
+import { requirePayToName } from "../services/namelien/paymentRecord";
 import { PrivateKey } from "@hiero-ledger/sdk";
 import { x402Client, x402HTTPClient } from "@x402/core/client";
 import type { Network } from "@x402/core/types";
@@ -34,6 +39,7 @@ async function main() {
   const privateKeyStr = requireEnv("BUYER_PRIVATE_KEY");
   const network = (process.env.X402_NETWORK ?? "hedera:testnet") as Network;
   const output = process.env.OUTPUT ?? "./downloaded.bin";
+  const payToName = process.env.PAY_TO_NAME?.trim();
 
   const privateKey = PrivateKey.fromStringECDSA(privateKeyStr);
   const signer = createClientHederaSigner(accountId, privateKey, { network });
@@ -56,7 +62,11 @@ async function main() {
       .clone()
       .json()
       .catch(() => undefined);
-    const paymentRequired = httpClient.getPaymentRequiredResponse(name => first.headers.get(name), challengeBody);
+    let paymentRequired = httpClient.getPaymentRequiredResponse(name => first.headers.get(name), challengeBody);
+    if (payToName) {
+      paymentRequired = await requirePayToName(paymentRequired, payToName);
+      console.log(`[x402-buy] ${payToName} resolves to ${paymentRequired.accepts[0].payTo}, matching the challenge`);
+    }
     const payload = await httpClient.createPaymentPayload(paymentRequired);
     const headers = httpClient.encodePaymentSignatureHeader(payload);
 
