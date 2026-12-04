@@ -106,7 +106,7 @@ Tests: `yarn agents:test` (includes the sweep against the real underwriting serv
 
 ## Loan economics
 
-One loan end to end, with Namelien's costs: [README § Loan economics](../README.md#loan-economics-one-loan-default-policy).
+One loan end to end, with Namelien's costs: [README § Loan economics](../README.md#loan-economics-the-first-testnet-loan).
 
 ## Still open
 

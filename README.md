@@ -72,7 +72,7 @@ yarn agents:sweep
 yarn next:dev
 ```
 
-A dedicated Sepolia RPC in `ENS_RPC_URL` (packages/nextjs/.env) makes name lookups reliable. Keep the public one in the adapter's `SEPOLIA_RPC_URL` unless your plan allows wide `eth_getLogs` ranges: free tiers usually don't, and the lock check scans the resolver's logs. `FileRegistry` is already deployed on testnet ([deployedContracts.ts](packages/nextjs/contracts/deployedContracts.ts)); to deploy your own, see [Deploy and verify `FileRegistry`](#deploy-and-verify-fileregistry).
+A dedicated Sepolia RPC makes name lookups reliable: set it as `ENS_RPC_URL` in packages/nextjs/.env and `SEPOLIA_RPC_URL` in ens/.env. The adapter's lock check reads the resolver's logs, and free plans allow few blocks per `eth_getLogs` call (Alchemy: 10), so also set `NAMELIEN_LOG_CHUNK_BLOCKS=10` in ens/.env. `FileRegistry` is already deployed on testnet ([deployedContracts.ts](packages/nextjs/contracts/deployedContracts.ts)); to deploy your own, see [Deploy and verify `FileRegistry`](#deploy-and-verify-fileregistry).
 
 ### Demo run
 
@@ -90,27 +90,34 @@ curl http://127.0.0.1:4030/loans -H "Authorization: Bearer $NAMELIEN_API_TOKEN" 
 yarn agents:book
 ```
 
-## Loan economics (one loan, default policy)
+## Loan economics: the first testnet loan
 
-An example with the defaults: the borrower sells a file for 0.1 HBAR per download, and one customer download is verified before the loan.
+`bob.namelien.eth` sells a file for 0.1 HBAR per download. Customers pay the name, so each payment lands in Bob's repayment account (0.0.11724603), which Namelien controls through the ENS lock. Loan `loan-001`, 4 Dec 2026, default policy:
 
-| Step | Amount |
-| --- | --- |
-| Verified revenue, last 7 days | 0.1 HBAR |
-| Credit limit: `min(2 × revenue, 1 HBAR) / 1.05` | 0.19047619 HBAR |
-| Principal (at the 0.1 HBAR human-approval threshold, so it executes automatically) | 0.1 HBAR |
-| Fee, 5% | 0.005 HBAR |
-| Owed | 0.105 HBAR |
-| Sweeps at 50% if each download is swept on its own | lender ≈ 0.05, ≈ 0.05, then the remaining ≈ 0.005. Repaid after 3 downloads |
-| Borrower receives from those 3 downloads | ≈ 0.195 HBAR (0.3 paid − 0.105 owed − the sweeps' own fees) |
+| Step | Transaction | Amount (HBAR) |
+| --- | --- | --- |
+| A customer buys the file, before any loan | [purchase 1](https://hashscan.io/testnet/transaction/1796371747.426712104) | 0.1 |
+| Credit limit: `min(2 × 0.1 revenue, 1) / 1.05` | | 0.19047619 |
+| Underwriter and risk reviewer approve; the decision goes to HCS first | [decision](https://hashscan.io/testnet/transaction/1796387676.899154815) | |
+| Loan to Bob's own account (at the 0.1 human-approval threshold, so no approval needed) | [loan](https://hashscan.io/testnet/transaction/1796387741.577361104) | 0.1 lent, 0.005 fee, 0.105 owed |
+| Sweep of purchase 1 | [sweep 1](https://hashscan.io/testnet/transaction/1796387758.377084904) | 0.05 to the lender, 0.05 to Bob |
+| Second purchase, then its sweep | [purchase 2](https://hashscan.io/testnet/transaction/1796387796.728641586), [sweep 2](https://hashscan.io/testnet/transaction/1796387829.547898883) | 0.04791945 to the lender, 0.04791945 to Bob |
+| Third purchase, then its sweep: repaid | [purchase 3](https://hashscan.io/testnet/transaction/1796388004.978594941), [sweep 3](https://hashscan.io/testnet/transaction/1796388027.959038104) | 0.00708055 to the lender, 0.08875835 to Bob |
 
-Namelien's revenue is the 0.005 HBAR fee. Its costs per loan:
-- at least 4 HCS messages at $0.0008 each: decision, disbursement intent, disbursed, plus one per credited sweep. More if an event is split into chunks.
-- one loan transfer.
-- two agents (underwriter and reviewer), each with an evidence-tool step and a structured-decision step. Actual token usage is saved in the loan's `modelUsage`.
-- data reads (mirror node and Sepolia RPC), which are free.
+The repayment account pays each sweep's fee (0.0041611 HBAR) and keeps a 0.05 HBAR reserve, so a sweep splits a little less than the whole download. `yarn agents:book` rebuilds all of this from [the HCS topic](https://hashscan.io/testnet/topic/0.0.11724606) and finds every transfer on the mirror.
 
-The sweep's own fee is paid out of the incoming payments. At these sizes the loan does not cover its own audit trail. That is deliberate: amounts stay tiny for a demo. Break-even principal ≈ `cost per loan / (5% × HBAR price)`. **Still to do:** replace this example with one real testnet loan, with its HashScan links, the measured fees and the model cost.
+**Namelien's side.** Revenue is the 0.005 HBAR fee. Costs, at the network's rate of $0.0481 per HBAR:
+
+| Cost | HBAR | USD |
+| --- | --- | --- |
+| Loan transfer fee | 0.00208055 | 0.0001 |
+| 6 HCS messages: the decision (0.0158, it carries the reasoning), disbursement intent, disbursed, 3 repayments (0.0063 to 0.0071 each) | 0.05016802 | 0.0024 |
+| Models: underwriter and reviewer on gpt-4.1-mini, 1,609 input and 103 output tokens (the loan's saved `modelUsage`), at $0.40 and $1.60 per million | | 0.0008 |
+| **Total** | | **0.0033** |
+
+The lender's balance went from 10 to 9.95275143 HBAR: +0.005 fee, −0.00208055, −0.05016802. Each loan costs 3 HCS messages plus one per repayment. The 5% fee covers about $0.0033 from a principal of about 1.4 HBAR, which is over the 1 HBAR per-borrower cap, so every loan at the default policy loses money. That's fine for a demo. To break even: larger loans, fewer HCS messages per loan, or a flat fee.
+
+**Paid by others.** The facilitator paid 0.00416111 HBAR to settle each download. Bob's sweeps cost him 0.0124833 HBAR in fees. Customers paid only the price.
 
 ---
 
