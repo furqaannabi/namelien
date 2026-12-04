@@ -46,10 +46,14 @@ export class MirrorNode {
     return balance.toString();
   }
 
-  async payment(receipt: PaymentReceipt): Promise<boolean> {
+  async payment(receipt: PaymentReceipt, after = "1970-01-01T00:00:00Z"): Promise<boolean> {
     const data = await this.get(`/api/v1/transactions/${transactionId(receipt.transactionId)}`);
     if (!Array.isArray(data.transactions)) throw new ServiceError(502, "Invalid mirror transaction response");
-    return data.transactions.some(tx => matchingPayment(tx, receipt));
+    return data.transactions.some(value => {
+      const tx = object(value);
+      const time = typeof tx.consensus_timestamp === "string" ? Number(tx.consensus_timestamp) * 1000 : NaN;
+      return Number.isFinite(time) && time >= Date.parse(after) && time <= Date.now() && matchingPayment(tx, receipt);
+    });
   }
 
   async revenue(borrower: Borrower, lenderAccountId: string, now = Date.now()): Promise<Revenue> {

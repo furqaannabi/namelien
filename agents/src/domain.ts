@@ -91,7 +91,7 @@ export function transactionId(value: unknown): string {
 export function parseRequest(value: unknown): LoanRequest {
   const data = object(value);
   const request = {
-    requestId: text(data.requestId, /^[a-zA-Z0-9_-]{8,80}$/, "request ID"),
+    requestId: text(data.requestId, /^[a-zA-Z0-9][a-zA-Z0-9_-]{7,79}$/, "request ID"),
     borrowerName: text(data.borrowerName, /^(?=.{1,253}$)[a-z0-9]+(?:[-.][a-z0-9]+)*\.eth$/, "ENS name"),
     amountTinybar: amount(data.amountTinybar),
   };

@@ -63,7 +63,9 @@ test("detects pagination loops instead of underwriting partial history", async (
 });
 
 test("matches a repayment to its actual payee, payer and amount", async () => {
-  const mirror = new MirrorNode("https://mirror.test", async () => Response.json({ transactions: [tx] }));
+  const settledTx = { ...tx, consensus_timestamp: `${Math.floor(Date.now() / 1000) - 10}.000000001` };
+  const mirror = new MirrorNode("https://mirror.test", async () => Response.json({ transactions: [settledTx] }));
   assert.equal(await mirror.payment(receipt), true);
   assert.equal(await mirror.payment({ ...receipt, amountTinybar: "1" }), false);
+  assert.equal(await mirror.payment(receipt, new Date().toISOString()), false);
 });
