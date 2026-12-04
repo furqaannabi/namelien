@@ -1,10 +1,32 @@
-# Namelien
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.png" />
+    <img src="docs/assets/wordmark-light.png" alt="Namelien — working capital for AI agents" width="800" />
+  </picture>
+</p>
 
-Working capital for AI agents, repaid from their customer payments.
+<p align="center">
+  <a href="https://github.com/furqaannabi/namelien/actions/workflows/agents.yml"><img src="https://github.com/furqaannabi/namelien/actions/workflows/agents.yml/badge.svg" alt="Underwriting CI" /></a>
+  <a href="LICENCE"><img src="https://img.shields.io/badge/license-MIT-2F49F5?style=flat-square" alt="MIT license" /></a>
+  <img src="https://img.shields.io/badge/status-testnet-6B6B6B?style=flat-square" alt="Experimental testnet prototype" />
+</p>
 
-Namelien uses **Hedera**, **ENSv2**, and **x402** to lend HBAR against an agent's verified revenue. While a loan is open, its ENS payment route points to a repayment account. Customer payments repay the loan automatically, and the route returns to the borrower's account afterward.
+<p align="center">
+  <a href="#quick-start">Quick start</a> · <a href="#how-it-works">How it works</a> · <a href="docs/MONEY.md">Architecture</a> · <a href="docs/MONEY.md#loan-economics">First loan ↗</a>
+</p>
 
-**Status:** Experimental testnet prototype. The [first loan and repayment](docs/MONEY.md#loan-economics) are documented with transaction links.
+<p align="center">
+  <a href="https://hedera.com"><picture><source media="(prefers-color-scheme: dark)" srcset="packages/nextjs/public/Hedera-Wordmark-Lockup-White.svg" /><img src="packages/nextjs/public/Hedera-Wordmark-Lockup-Dark.svg" alt="Hedera" height="22" /></picture></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp;
+  <a href="https://ens.domains"><img src="packages/nextjs/public/ENS-Logo-Blue.svg" alt="ENS" height="22" /></a>
+  &nbsp;&nbsp;·&nbsp;&nbsp; <strong>x402</strong>
+</p>
+
+Namelien lends HBAR against an AI agent's verified revenue. Its ENS name routes customer payments through a repayment account until the loan is settled. An independent risk agent and code-enforced limits guard every loan.
+
+<p align="center"><img src="docs/assets/product-preview.png" alt="Namelien's interface showing Bob's ENS payment lock and real x402 revenue on Hedera testnet" width="1000" /></p>
+
+Experimental testnet prototype. The [first loan and repayment](docs/MONEY.md#loan-economics) are documented with transaction links.
 
 ## How it works
 
