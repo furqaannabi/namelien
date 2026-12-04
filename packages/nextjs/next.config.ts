@@ -48,7 +48,9 @@ const nextConfig: NextConfig = {
 
     config.externals.push("pino-pretty", "lokijs", "encoding");
     if (isServer) {
-      config.externals.push("@walletconnect/modal");
+      // The server never opens the wallet modal. Leave this ES-only package out of the
+      // server bundle entirely: as an external it is require()d, which Vercel's runtime rejects.
+      config.resolve.alias["@walletconnect/modal"] = false;
     }
 
     config.ignoreWarnings = [

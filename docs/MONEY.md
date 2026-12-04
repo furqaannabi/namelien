@@ -117,8 +117,9 @@ Tests: `yarn agents:test` (includes the sweep against the real underwriting serv
 | Sweep of purchase 1 | [sweep 1](https://hashscan.io/testnet/transaction/1796387758.377084904) | 0.05 to the lender, 0.05 to Bob |
 | Second purchase, then its sweep | [purchase 2](https://hashscan.io/testnet/transaction/1796387796.728641586), [sweep 2](https://hashscan.io/testnet/transaction/1796387829.547898883) | 0.04791945 to the lender, 0.04791945 to Bob |
 | Third purchase, then its sweep: repaid | [purchase 3](https://hashscan.io/testnet/transaction/1796388004.978594941), [sweep 3](https://hashscan.io/testnet/transaction/1796388027.959038104) | 0.00708055 to the lender, 0.08875835 to Bob |
+| The ENS keeper releases the name: its payment address points at Bob's own account (0.0.11724604) again | [release](https://sepolia.etherscan.io/tx/0xd6bcfba05c3a9b8a51bc7519e820e90970938da650b913a2ff2e9b99f5056c9c) (Sepolia) | |
 
-The repayment account pays each sweep's fee (0.0041611 HBAR) and keeps a 0.05 HBAR reserve, so a sweep splits a little less than the whole download. `yarn agents:book` rebuilds all of this from [the HCS topic](https://hashscan.io/testnet/topic/0.0.11724606) and finds every transfer on the mirror.
+The release came a few hours after repayment, when the keeper was first deployed; it now checks every 60 seconds. The repayment account pays each sweep's fee (0.0041611 HBAR) and keeps a 0.05 HBAR reserve, so a sweep splits a little less than the whole download. `yarn agents:book` rebuilds all of this from [the HCS topic](https://hashscan.io/testnet/topic/0.0.11724606) and finds every transfer on the mirror.
 
 **Namelien's side.** Revenue is the 0.005 HBAR fee. Costs, at the network's rate of $0.0481 per HBAR:
 
@@ -135,6 +136,5 @@ The lender's balance went from 10 to 9.95275143 HBAR: +0.005 fee, −0.00208055,
 
 ## Still open
 
-- **Apurva:** release the record after `repaid`; the dashboard. (bob.namelien.eth is issued with the setup accounts and locked.)
-- **All:** a funded run on testnet (step 1 needs an operator account), then record one real loan, one denial and one pending approval.
+- **All:** next to loan-001, record one denial and one pending approval on testnet.
 - **Limitation (from the plan):** a borrower can still give customers its raw account. The lock only covers customers who pay by name, which our buyer and in-app flow do.
