@@ -88,10 +88,41 @@ export class MirrorNode {
     return object(await response.json());
   }
 
-  async balance(accountId: string): Promise<string> {
+  async balance(
+    accountId: string,
+    afterTransactionId?: string,
+  ): Promise<string> {
     const data = await this.get(`/api/v1/accounts/${account(accountId)}`);
-    const balance = integer(object(data.balance).balance);
+    const snapshot = object(data.balance);
+    const balance = integer(snapshot.balance);
     if (balance < 0n) throw new ServiceError(502, "Invalid pool balance");
+    if (afterTransactionId) {
+      const id = transactionId(afterTransactionId);
+      const history = await this.get(`/api/v1/transactions/${id}`);
+      const tx = Array.isArray(history.transactions)
+        ? history.transactions
+            .map(object)
+            .find(
+              (tx) =>
+                tx.transaction_id === id &&
+                tx.nonce === 0 &&
+                tx.scheduled !== true,
+            )
+        : undefined;
+      const nanos = (value: unknown): bigint => {
+        if (typeof value !== "string" || !/^\d+\.\d{1,9}$/.test(value))
+          throw new ServiceError(502, "Invalid mirror balance timestamp");
+        const [seconds, fraction] = value.split(".");
+        return (
+          BigInt(seconds) * 1_000_000_000n + BigInt(fraction.padEnd(9, "0"))
+        );
+      };
+      if (!tx || nanos(snapshot.timestamp) < nanos(tx.consensus_timestamp))
+        throw new ServiceError(
+          503,
+          "Mirror balance has not caught up with the latest loan transfer",
+        );
+    }
     return balance.toString();
   }
 

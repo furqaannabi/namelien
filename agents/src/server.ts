@@ -54,7 +54,7 @@ const service = new UnderwritingService(book, {
   },
   revenue: (borrower, now) => mirror.revenue(borrower, lenderAccountId, now),
   // Consensus nodes no longer answer balance queries; the mirror lags by seconds.
-  balance: () => mirror.balance(lenderAccountId),
+  balance: (after) => mirror.balance(lenderAccountId, after),
   underwrite: agents.underwrite,
   review: agents.review,
   prepareTransactionId: executor.prepareTransactionId,

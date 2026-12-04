@@ -160,6 +160,36 @@ test("matches a repayment to its actual payee, payer and amount", async () => {
   assert.equal(await mirror.payment(receipt, new Date().toISOString()), false);
 });
 
+test("lender balance must include the most recent loan before it is spendable again", async () => {
+  let snapshot = "1796370000.000000001";
+  const mirror = new MirrorNode("https://mirror.test", async (input) =>
+    String(input).includes("/accounts/")
+      ? Response.json({ balance: { balance: 115000000, timestamp: snapshot } })
+      : Response.json({
+          transactions: [
+            { ...tx, consensus_timestamp: "1796370000.000000002" },
+          ],
+        }),
+  );
+  assert.equal(await mirror.balance("0.0.500"), "115000000");
+  await assert.rejects(mirror.balance("0.0.500", id), /not caught up/);
+  snapshot = "1796370000.000000002";
+  assert.equal(await mirror.balance("0.0.500", id), "115000000");
+  snapshot = "invalid";
+  await assert.rejects(mirror.balance("0.0.500", id), /timestamp/);
+});
+
+test("missing loan consensus data cannot unlock an old lender balance", async () => {
+  const mirror = new MirrorNode("https://mirror.test", async (input) =>
+    String(input).includes("/accounts/")
+      ? Response.json({
+          balance: { balance: 115000000, timestamp: "1796370000.0" },
+        })
+      : Response.json({ transactions: [] }),
+  );
+  await assert.rejects(mirror.balance("0.0.500", id), /not caught up/);
+});
+
 test("retries a refused mirror connection, but not an HTTP error", async () => {
   let calls = 0;
   const flaky = (async () => {

@@ -218,6 +218,26 @@ test("same repayment cannot pay two loans", async (t) => {
   await assert.rejects(f.service.repay(b.id, repayment), /another loan/);
 });
 
+test("back-to-back loans cannot reuse the lender balance from before the first transfer", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  f.state.balance = 115_000_000n;
+  const balance = f.deps.balance;
+  let latest: string | undefined;
+  f.deps.balance = async (after) => {
+    latest = after;
+    if (after) throw new Error("Mirror balance has not caught up");
+    return balance();
+  };
+  const first = await f.service.submit(f.request);
+  await assert.rejects(
+    f.service.submit({ ...f.request, requestId: "request-002" }),
+    /not caught up/,
+  );
+  assert.equal(latest, first.transactionId);
+  assert.equal(f.state.sent.length, 1);
+});
+
 test("loan book allows only one writer", async (t) => {
   const f = await fixture();
   t.after(f.cleanup);

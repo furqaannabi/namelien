@@ -33,7 +33,7 @@ export type Dependencies = {
   lenderAccountId: string;
   borrower(name: string): Promise<unknown>;
   revenue(borrower: Borrower, now: number): Promise<Revenue>;
-  balance(): Promise<string>;
+  balance(afterTransactionId?: string): Promise<string>;
   underwrite(context: CreditContext): Promise<Proposal>;
   review(context: CreditContext, proposal: Proposal): Promise<RiskReview>;
   prepareTransactionId(): string;
@@ -109,6 +109,13 @@ export class UnderwritingService {
       );
     }
     const revenue = await this.deps.revenue(borrower, this.now());
+    const lastTransfer = Object.values(this.book.state.loans)
+      .filter((loan) => loan.transactionId)
+      .sort(
+        (a, b) =>
+          Date.parse(b.disbursementStartedAt ?? b.createdAt) -
+          Date.parse(a.disbursementStartedAt ?? a.createdAt),
+      )[0];
     let borrowerDebt = 0n,
       poolDebt = 0n,
       reservedCash = 0n;
@@ -129,7 +136,9 @@ export class UnderwritingService {
         borrowerDebt += debt;
       if (pending) reservedCash += BigInt(loan.amountTinybar);
     }
-    const balance = BigInt(amount(await this.deps.balance())) - reservedCash;
+    const balance =
+      BigInt(amount(await this.deps.balance(lastTransfer?.transactionId))) -
+      reservedCash;
     return {
       request,
       borrower,
