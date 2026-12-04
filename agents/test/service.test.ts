@@ -244,6 +244,26 @@ test("loan book allows only one writer", async (t) => {
   await assert.rejects(new LoanBook(f.book.path).start(), /locked/);
 });
 
+test("balance freshness follows persisted transfer order even when the wall clock moves back", async (t) => {
+  const f = await fixture();
+  t.after(f.cleanup);
+  const balance = f.deps.balance;
+  let latest: string | undefined;
+  f.deps.balance = async (after) => {
+    latest = after;
+    return balance();
+  };
+  await f.service.submit(f.request);
+  f.state.now -= 1000;
+  const second = await f.service.submit({
+    ...f.request,
+    requestId: "request-002",
+  });
+  await f.service.submit({ ...f.request, requestId: "request-003" });
+  assert.equal(latest, second.transactionId);
+  assert.equal(f.state.sent.length, 3);
+});
+
 test("changing the account behind an existing borrower name does not reset its debt", async (t) => {
   const f = await fixture();
   t.after(f.cleanup);

@@ -117,13 +117,9 @@ export class UnderwritingService {
       );
     }
     const revenue = await this.deps.revenue(borrower, this.now());
-    const lastTransfer = Object.values(this.book.state.loans)
-      .filter((loan) => loan.transactionId)
-      .sort(
-        (a, b) =>
-          Date.parse(b.disbursementStartedAt ?? b.createdAt) -
-          Date.parse(a.disbursementStartedAt ?? a.createdAt),
-      )[0];
+    const lastTransfer = this.book.state.events
+      .filter((event) => event.type === "disbursement_intent")
+      .at(-1)?.details.transactionId;
     let borrowerDebt = 0n,
       poolDebt = 0n,
       reservedCash = 0n;
@@ -145,8 +141,7 @@ export class UnderwritingService {
       if (pending) reservedCash += BigInt(loan.amountTinybar);
     }
     const balance =
-      BigInt(amount(await this.deps.balance(lastTransfer?.transactionId))) -
-      reservedCash;
+      BigInt(amount(await this.deps.balance(lastTransfer))) - reservedCash;
     return {
       request,
       borrower,
