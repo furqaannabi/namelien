@@ -51,6 +51,12 @@ yarn next:dev    # http://localhost:3000
 
 For real payments and lending, configure each service's `.env` from its example and follow the [testnet setup](docs/MONEY.md#run-it-on-testnet) and [ENS setup](ens/README.md). You'll need funded Hedera testnet accounts, Sepolia signing access, and an OpenAI API key. Keep private keys server-side and out of Git.
 
+## Deployment
+
+- **App:** [namelien.vercel.app](https://namelien.vercel.app), deployed by Vercel from `main`.
+- **Backend:** one EC2 host behind nginx at `hack.furqaannabi.com`: the x402 facilitator (`/facilitator/`), the ENS adapter (`/adapter/`), the underwriting API (`/loans`), MinIO's signed file URLs (`/x402-files/`), and the repayment sweeper. The adapter and API require their tokens.
+- **Continuous deployment:** a push to `main` that touches `agents/`, `ens/`, `facilitator/` or `deploy/` runs the tests, then [deploys to EC2](.github/workflows/deploy-ec2.yml) with the scripts in [`deploy/`](deploy/). Secrets stay in the host's `.env` files.
+
 ## Project structure
 
 | Directory | Purpose |

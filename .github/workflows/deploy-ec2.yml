@@ -1,0 +1,59 @@
+name: Deploy backend to EC2
+
+# The backend (ENS adapter, underwriting API, sweeper, facilitator, MinIO) runs
+# on one EC2 host behind nginx at hack.furqaannabi.com. The Next.js app deploys
+# separately, through Vercel's Git integration.
+on:
+  push:
+    branches: [main]
+    paths:
+      ["agents/**", "ens/**", "facilitator/**", "deploy/**", ".github/workflows/deploy-ec2.yml"]
+  workflow_dispatch:
+    inputs:
+      all:
+        description: Reinstall and restart every service, not only what changed
+        type: boolean
+        default: false
+
+# One deploy at a time; a newer push waits rather than cancelling one mid-way.
+concurrency:
+  group: deploy-ec2
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        package: [agents, ens]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.package }}/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      # The key's forced command on the host runs ~/bin/namelien-deploy
+      # (deploy/ec2-entry.sh): fast-forward main, then deploy/ec2-deploy.sh.
+      - name: Deploy over SSH
+        env:
+          KEY: ${{ secrets.EC2_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.EC2_KNOWN_HOSTS }}
+          HOST: ${{ secrets.EC2_HOST }}
+          MODE: ${{ inputs.all && 'deploy all' || 'deploy' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key -o BatchMode=yes "ubuntu@$HOST" "$MODE"
