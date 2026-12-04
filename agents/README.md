@@ -15,6 +15,8 @@ npm --prefix agents run demo
 
 The demo is entirely offline and asserts successful lending, duplicate protection, over-limit rejection, an unlocked route, human approval, and verified repayment. Its model outputs, mirror responses, transfers, ENS attestations and HCS receipts are simulated; it is not testnet evidence.
 
+`yarn agents:check-model` runs a small real underwriting/review check using Bob's authenticated ENS adapter, mirror revenue and verified HCS debt. It sends that public financial evidence to OpenAI and spends model credits, but has no transaction-signing step. It saves the result and token usage in ignored `agents/data/model-check-*.json`. The normal underwriting API also persists per-agent `modelUsage` on its loan records for the economics report.
+
 For a live testnet run, copy `.env.example` to `.env` **inside `agents/`**, supply the dedicated lender/HCS/model credentials and a working team adapter, then run `npm --prefix agents start`. The API binds only to `127.0.0.1:4030`. It does not create accounts, deploy contracts, register ENS names, or create HCS topics. Running live requests spends testnet HBAR and paid model credits. Do not expose this service or its tokens directly to browsers.
 
 ## Default credit policy
@@ -119,6 +121,8 @@ Only release ENS payment control after the loan is `repaid` and the repayment ev
 One process owns `data/book.json`, protected by an exclusive writer lock, atomic rename and fsync. Keep that directory on persistent local storage; never delete it between runs or operate another lender process/key consumer outside this book. Pending approvals reserve both debt and cash until their decision expires. Outstanding and uncertain transfers keep reserving exposure. HCS is an audit trail; this local book is the service's operational source of truth, not an HCS-replayed distributed loan book.
 
 The decision event must reach HCS before a new loan is sent. A fixed transaction ID and disbursement intent are durably saved before broadcast; SDK ID regeneration is disabled. An ambiguous SDK error becomes `execution_unknown` and is never automatically resent. After a crash, `disbursing` is also treated as uncertain. `POST /loans/:id/reconcile` checks the original transaction on the mirror and can mark it disbursed, never create a new transfer. Unconfirmed outcomes remain reserved for operator investigation; there is no automatic debt release based on a missing mirror result.
+
+Before another loan uses the pool, its mirror balance timestamp must include the last attempted loan's consensus timestamp. A missing transaction or a lagging balance stops the request rather than letting back-to-back loans reuse the same cash.
 
 After an HCS outage, retry the original request or call `POST /loans/:id/execute` for an unexpired `approved` loan to flush pending audit events and recheck execution. An expired decision cannot lend. Do not create a new request ID to recover an uncertain transfer. Audit messages may be duplicated if HCS accepted one before a process crash; deduplicate by the event `id`.
 

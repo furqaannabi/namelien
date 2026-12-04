@@ -7,6 +7,7 @@ import {
   parseBorrower,
   parseRequest,
   riskReasons,
+  POLICY,
   type CreditContext,
 } from "../src/domain.ts";
 import { bookHolds, readHcsBook } from "../src/hcsbook.ts";
@@ -48,26 +49,29 @@ const mirror = new MirrorNode();
 const book = await readHcsBook(mirror, env("NAMELIEN_HCS_TOPIC_ID"), lender);
 if (!bookHolds(book)) throw new Error("HCS book verification failed");
 if (
-  book.loans.some((loan) =>
-    ["approved", "needs_approval", "disbursing", "execution_unknown"].includes(
-      loan.status,
-    ),
+  book.loans.some(
+    (loan) =>
+      ["disbursing", "execution_unknown"].includes(loan.status) ||
+      (["approved", "needs_approval"].includes(loan.status) &&
+        Date.parse(loan.decidedAt) + POLICY.decisionTtlSeconds * 1000 >
+          Date.now()),
   )
 )
   throw new Error("Resolve pending HCS loans before this standalone check");
+const debts = book.loans.filter((loan) => loan.status === "disbursed");
 const context: CreditContext = {
   request,
   borrower,
   revenue: await mirror.revenue(borrower, lender),
   poolBalanceTinybar: await mirror.balance(lender),
-  borrowerDebtTinybar: book.loans
+  borrowerDebtTinybar: debts
     .filter(
       (loan) =>
         loan.accountId === borrower.accountId || loan.borrowerName === name,
     )
     .reduce((sum, loan) => sum + BigInt(loan.outstandingTinybar), 0n)
     .toString(),
-  poolDebtTinybar: book.loans
+  poolDebtTinybar: debts
     .reduce((sum, loan) => sum + BigInt(loan.outstandingTinybar), 0n)
     .toString(),
 };

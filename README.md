@@ -107,7 +107,7 @@ An example with the defaults: the borrower sells a file for 0.1 HBAR per downloa
 Namelien's revenue is the 0.005 HBAR fee. Its costs per loan:
 - at least 4 HCS messages at $0.0008 each: decision, disbursement intent, disbursed, plus one per credited sweep. More if an event is split into chunks.
 - one loan transfer.
-- two model calls (the underwriter and the reviewer).
+- two agents (underwriter and reviewer), each with an evidence-tool step and a structured-decision step. Actual token usage is saved in the loan's `modelUsage`.
 - data reads (mirror node and Sepolia RPC), which are free.
 
 The sweep's own fee is paid out of the incoming payments. At these sizes the loan does not cover its own audit trail. That is deliberate: amounts stay tiny for a demo. Break-even principal ≈ `cost per loan / (5% × HBAR price)`. **Still to do:** replace this example with one real testnet loan, with its HashScan links, the measured fees and the model cost.
