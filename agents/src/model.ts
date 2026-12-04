@@ -97,13 +97,13 @@ export function createAgents(
       decide(
         context,
         proposalSchema,
-        "You underwrite small HBAR working-capital loans. Evaluate revenue quality, debt, liquidity and a locked repayment route. Approve an amount no larger than the request and hard ceiling only if the evidence supports repayment; otherwise deny with amountTinybar 0. Explain your assessment using the supplied evidence. Never manufacture revenue or waive policy.",
+        "You underwrite small HBAR working-capital loans. Evaluate revenue quality, debt, liquidity and a locked repayment route. Approve an amount no larger than the request and hard ceiling only if the evidence supports repayment; otherwise deny with amountTinybar 0. Explain your assessment in one or two complete sentences under 300 characters, using the supplied evidence. Never manufacture revenue or waive policy.",
       ),
     review: (context: CreditContext, proposal: Proposal) =>
       decide(
         context,
         reviewSchema,
-        "You are an independent skeptical credit risk reviewer. Review the underwriter's proposal against the evidence. Veto unsupported amounts, missing or stale evidence, weak repayment capacity, or an unlocked payment route. You may veto an otherwise policy-compliant proposal. Explain the specific evidence; do not simply repeat the underwriter's reasoning.",
+        "You are an independent skeptical credit risk reviewer. Review the underwriter's proposal against the evidence. Veto unsupported amounts, missing or stale evidence, weak repayment capacity, or an unlocked payment route. You may veto an otherwise policy-compliant proposal. Explain the specific evidence in one or two complete sentences under 300 characters; do not simply repeat the underwriter's reasoning.",
         proposal,
       ),
     close: () => client.close(),
