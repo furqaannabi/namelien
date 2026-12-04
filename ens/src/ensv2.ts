@@ -47,6 +47,8 @@ export const TEXT_KEYS = Object.freeze({
   loanStatus: "eth.namelien.loan-status",
   creditLimit: "eth.namelien.credit-limit-tinybar",
   outstanding: "eth.namelien.outstanding-tinybar",
+  // Where the route goes while a loan is open; kept so a released name can be locked again.
+  repaymentAccount: "eth.namelien.repayment-account",
 });
 // ENSIP-26 records the borrower always controls.
 export const BORROWER_TEXT_KEYS = Object.freeze([

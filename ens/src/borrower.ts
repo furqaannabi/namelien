@@ -44,6 +44,8 @@ export type BorrowerState = {
   resolver: Address;
   accountId?: string;
   repaymentAccountId?: string;
+  // eth.namelien.repayment-account: where a lock points the route.
+  savedRepaymentAccountId?: string;
   route: Hex;
   preference: Hex;
   texts: Record<string, string>;
@@ -109,9 +111,14 @@ export async function readBorrower(
   const accountId = /^0\.0\.[1-9]\d{0,18}$/.test(texts[TEXT_KEYS.hederaAccount] ?? "")
     ? texts[TEXT_KEYS.hederaAccount]
     : undefined;
+  const savedRepayment = texts[TEXT_KEYS.repaymentAccount] ?? "";
+  const savedRepaymentAccountId = /^0\.0\.[1-9]\d{0,18}$/.test(savedRepayment) ? savedRepayment : undefined;
   const lockProblems = [
     implementation.toLowerCase() !== ENS.resolverImpl && "resolver is not an ENSv2 Permissioned Resolver from the official factory",
     !repaymentAccountId && "payment address is not a Hedera account",
+    repaymentAccountId !== undefined &&
+      repaymentAccountId === accountId &&
+      "payment address is the borrower's own account (released)",
     preference === "0x" && "payment preference is unset",
     !namelienHoldsRoute && "Namelien does not control the payment records",
     borrowerRoute && "borrower can edit the payment address",
@@ -128,6 +135,7 @@ export async function readBorrower(
     resolver,
     accountId,
     repaymentAccountId,
+    savedRepaymentAccountId,
     route,
     preference,
     texts,
