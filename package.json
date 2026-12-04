@@ -18,6 +18,7 @@
     "ens:test": "npm --prefix ens test",
     "ens:check-types": "npm --prefix ens run check-types",
     "ens:show": "npm --prefix ens run show --",
+    "ens:adapter": "npm --prefix ens run adapter",
     "format": "yarn next:format && yarn hardhat:format",
     "infra:up": "sh -c 'if docker compose version >/dev/null 2>&1; then docker compose up -d --build; else docker-compose up -d --build; fi'",
     "infra:down": "sh -c 'if docker compose version >/dev/null 2>&1; then docker compose down; else docker-compose down; fi'",
