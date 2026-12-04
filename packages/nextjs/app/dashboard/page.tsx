@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { LockMark } from "./_components/LockMark";
+import { EnsName } from "~~/components/namelien/Marks";
 import {
   POOL_LIMIT_TINYBAR,
   creditLimitTinybar,
@@ -35,9 +36,11 @@ export default async function NamesPage() {
           <li key={name}>
             <Link
               href={`/dashboard/names/${name}`}
-              className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-x-8 gap-y-3 items-baseline py-7 border-b border-[#E6E6E6] hover:bg-[#FAFAFA] group"
+              className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-x-8 gap-y-3 items-baseline py-7 border-b border-[#E6E6E6] hover:bg-[#FAFAFA] group"
             >
-              <span className="text-[26px] font-medium tracking-[-0.01em] break-all">{name}</span>
+              <span className="text-[26px] font-medium tracking-[-0.01em]">
+                <EnsName name={name} />
+              </span>
               {borrower.ok && borrower.value ? (
                 <>
                   <span className="text-[15px]">

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<!-- Source of docs/brand/banner.png. Render with docs/brand/render.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Geist; src: url(../../../packages/nextjs/node_modules/next/dist/next-devtools/server/font/geist-latin.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist Mono"; src: url(../../../packages/nextjs/node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2) format("woff2"); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #0E0E0E; color: #fff; font-family: Geist, sans-serif; position: relative; }
+  /* A faint ledger grid behind everything. */
+  body::before { content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(#1C1C1C 1px, transparent 1px), linear-gradient(90deg, #1C1C1C 1px, transparent 1px);
+    background-size: 30px 30px; background-position: -1px -1px; }
+  .mono { font-family: "Geist Mono", monospace; }
+  .top { position: absolute; left: 64px; right: 64px; top: 48px; display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 500; }
+  .brand img { width: 38px; height: 38px; outline: 1px solid #333; }
+  .event { font-size: 14px; color: #8A8A8A; letter-spacing: 0.02em; }
+  h1 { position: absolute; left: 64px; top: 172px; font-size: 66px; line-height: 0.98; font-weight: 600; letter-spacing: -0.045em; }
+  h1 span { color: #2F49F5; }
+  .sub { position: absolute; left: 64px; top: 410px; width: 500px; font-size: 19px; line-height: 1.45; color: #B5B5B5; }
+  svg.flow { position: absolute; left: 676px; top: 138px; }
+  .bottom { position: absolute; left: 64px; right: 64px; bottom: 36px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #8A8A8A; }
+  .logos { display: flex; align-items: center; gap: 16px; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="brand mono"><img src="../icon.svg" alt="">namelien.eth</div>
+    <div class="event mono">ETHGLOBAL AGENTIC MARKETS · 2026</div>
+  </div>
+
+  <h1>Loans for AI agents.<br><span>Secured by<br>their names.</span></h1>
+  <p class="sub">An agent borrows HBAR. Its ENS name routes customer payments to Namelien until the loan is repaid, then hands the route back.</p>
+
+  <!-- Customers pay the name; while locked, the route goes to Namelien; after repayment, back to Bob. -->
+  <svg class="flow" width="476" height="340" viewBox="0 0 560 400" font-family="Geist Mono, monospace">
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2F49F5"/></marker>
+    </defs>
+    <!-- customers -->
+    <text x="0" y="38" fill="#8A8A8A" font-size="12" letter-spacing="1">CUSTOMERS · x402</text>
+    <g fill="#fff">
+      <rect x="0" y="66" width="16" height="16"/><rect x="0" y="126" width="16" height="16"/>
+      <rect x="0" y="186" width="16" height="16"/><rect x="0" y="246" width="16" height="16"/>
+      <rect x="0" y="306" width="16" height="16"/>
+    </g>
+    <g fill="none" stroke="#4A4A4A" stroke-width="1.5">
+      <path d="M24 74C110 74 110 194 172 194"/><path d="M24 134C110 134 120 194 172 194"/>
+      <path d="M24 194H172"/><path d="M24 254C110 254 120 194 172 194"/><path d="M24 314C110 314 110 194 172 194"/>
+    </g>
+    <!-- payments in flight -->
+    <g fill="#fff"><rect x="86" y="100" width="7" height="7"/><rect x="118" y="190" width="7" height="7"/><rect x="92" y="272" width="7" height="7"/></g>
+
+    <!-- the name -->
+    <rect x="172" y="160" width="208" height="68" fill="#0E0E0E" stroke="#fff" stroke-width="1.5"/>
+    <text x="190" y="190" fill="#fff" font-size="19" font-weight="500">bob.namelien.eth</text>
+    <rect x="190" y="204" width="9" height="9" fill="#2F49F5"/>
+    <text x="207" y="213" fill="#8A8A8A" font-size="12">route locked</text>
+
+    <!-- locked route: to Namelien -->
+    <path d="M380 194C440 194 440 110 494 110" fill="none" stroke="#2F49F5" stroke-width="3" marker-end="url(#arrow)"/>
+    <rect x="426" y="148" width="7" height="7" fill="#2F49F5"/>
+    <rect x="500" y="92" width="36" height="36" fill="#2F49F5"/>
+    <text x="410" y="70" fill="#fff" font-size="14" font-weight="500">Namelien</text>
+    <text x="410" y="88" fill="#8A8A8A" font-size="12">repays the loan</text>
+
+    <!-- after release: back to Bob -->
+    <path d="M380 194C440 194 440 282 494 282" fill="none" stroke="#5A5A5A" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <rect x="500" y="264" width="36" height="36" fill="none" stroke="#8A8A8A" stroke-width="1.5"/>
+    <text x="410" y="326" fill="#fff" font-size="14" font-weight="500">Bob</text>
+    <text x="410" y="344" fill="#8A8A8A" font-size="12">after it is repaid</text>
+  </svg>
+
+  <div class="bottom">
+    <span class="mono">HBAR LOANS · x402 REPAYMENTS · EVERY DECISION ON HCS</span>
+    <div class="logos"><span>Built on</span>
+      <img src="../../../packages/nextjs/public/Hedera-Wordmark-Lockup-White.svg" width="92" height="18" alt="Hedera">
+      <span>and</span>
+      <img src="../../../packages/nextjs/public/ENS-Logo-Blue.svg" width="58" height="18" alt="ENS">
+    </div>
+  </div>
+</body>
+</html>

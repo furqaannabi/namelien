@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { BuiltWith } from "~~/components/namelien/BuiltWith";
+import { EnsName, HederaId, NamelienLogo } from "~~/components/namelien/Marks";
 import { namelienMono, namelienSans } from "~~/components/namelien/fonts";
 import { earnedTinybar, formatHbar, lockTransactionUrl, shortHash } from "~~/services/namelien/dashboard";
 import { dashboardNames, getBorrower } from "~~/services/namelien/dashboardData";
@@ -43,7 +44,7 @@ export default async function Home() {
     <div className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-white text-[#0E0E0E]`}>
       <div className="max-w-[1120px] mx-auto px-5 sm:px-10">
         <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-[#E6E6E6]">
-          <span className="font-mono font-medium text-[15px]">namelien.eth</span>
+          <NamelienLogo />
           <nav aria-label="Main" className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[15px]">
             <a href="#how" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
               How it works
@@ -80,15 +81,16 @@ export default async function Home() {
           <aside aria-label="Live borrower" className="self-end border-t-2 border-[#0E0E0E]">
             <div className="flex justify-between items-baseline pt-4">
               <span className="text-[13px] text-[#6B6B6B]">Live on Sepolia and Hedera testnet</span>
-              <Image src="/ENS-Mark-Blue.svg" alt="" aria-hidden="true" width={14} height={16} />
             </div>
-            <div className="mt-3 text-[30px] font-medium tracking-[-0.02em] break-all">{name ?? "No borrower yet"}</div>
+            <div className="mt-3 text-[30px] font-medium tracking-[-0.02em]">
+              {name ? <EnsName name={name} /> : "No borrower yet"}
+            </div>
             {live ? (
               <dl className="mt-5 mb-0 text-[15px]">
                 <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
                   <dt className="text-[#6B6B6B]">Customers pay</dt>
                   <dd className="m-0">
-                    <span className="font-mono">{live.repaymentAccountId}</span>{" "}
+                    <HederaId>{live.repaymentAccountId}</HederaId>{" "}
                     <span className="text-[#6B6B6B]">{live.paymentLocked ? "(Namelien)" : ""}</span>
                   </dd>
                 </div>

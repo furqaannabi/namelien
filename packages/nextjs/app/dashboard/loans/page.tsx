@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ApproveForm } from "./ApproveForm";
+import { EnsName, HederaId } from "~~/components/namelien/Marks";
 import {
   HUMAN_APPROVAL_ABOVE_TINYBAR,
   type HistoryFilter,
@@ -54,7 +55,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
               <div key={loan.id} className="flex flex-wrap justify-between items-center gap-6 py-2">
                 <div>
                   <div className="text-[26px] font-medium tracking-[-0.01em]">
-                    {formatHbar(loan.amountTinybar)} HBAR to {loan.request.borrowerName}
+                    {formatHbar(loan.amountTinybar)} HBAR to <EnsName name={loan.request.borrowerName} />
                   </div>
                   <p className="mt-2 mb-0 text-[15px] text-[#6B6B6B]">
                     Fee {formatHbar(loan.feeTinybar)} HBAR · limit {formatHbar(loan.creditLimitTinybar)} HBAR ·{" "}
@@ -102,7 +103,9 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                   >
                     <span>
                       {formatHbar(loan.amountTinybar)} HBAR{" "}
-                      <span className="text-[#6B6B6B]">to {label(loan.request.borrowerName)}</span>
+                      <span className="text-[#6B6B6B]">
+                        to <EnsName name={label(loan.request.borrowerName)} />
+                      </span>
                     </span>
                     <span className={MUTED.has(loan.status) ? "text-[#6B6B6B]" : ""}>{statusLabel(loan.status)}</span>
                     <span className="text-[#6B6B6B]">
@@ -117,7 +120,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                         rel="noreferrer"
                         className="font-mono text-[13px] text-[#6B6B6B] sm:text-right hover:underline"
                       >
-                        HCS #{audit.hcs.sequenceNumber} ↗
+                        <HederaId>HCS #{audit.hcs.sequenceNumber} ↗</HederaId>
                       </a>
                     ) : (
                       <span className="font-mono text-[13px] text-[#6B6B6B] sm:text-right">Not on HCS yet</span>

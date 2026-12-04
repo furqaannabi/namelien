@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<!-- Source of docs/brand/banner-light.png. Render with docs/brand/render.sh. -->
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: Geist; src: url(../../../packages/nextjs/node_modules/next/dist/next-devtools/server/font/geist-latin.woff2) format("woff2"); font-weight: 100 900; }
+  @font-face { font-family: "Geist Mono"; src: url(../../../packages/nextjs/node_modules/next/dist/next-devtools/server/font/geist-mono-latin.woff2) format("woff2"); font-weight: 100 900; }
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1200px; height: 630px; background: #fff; color: #0E0E0E; font-family: Geist, sans-serif; overflow: hidden; }
+  .page { height: 100%; padding: 56px 72px 48px; display: flex; flex-direction: column; }
+  .mono { font-family: "Geist Mono", monospace; }
+  .top { display: flex; justify-content: space-between; align-items: center; }
+  .brand { display: flex; align-items: center; gap: 14px; font-size: 22px; font-weight: 500; }
+  .brand img { width: 36px; height: 36px; }
+  .event { font-size: 15px; color: #6B6B6B; }
+  .main { flex: 1; display: grid; grid-template-columns: 1fr 430px; gap: 64px; align-items: center; }
+  h1 { font-size: 60px; line-height: 1.02; font-weight: 500; letter-spacing: -0.035em; }
+  .sub { margin-top: 22px; font-size: 21px; line-height: 1.4; color: #3D3D3D; max-width: 520px; }
+  .card { border-top: 2px solid #0E0E0E; }
+  .card .head { display: flex; justify-content: space-between; align-items: baseline; padding-top: 14px; font-size: 14px; color: #6B6B6B; }
+  .card .name { margin-top: 8px; font-size: 32px; font-weight: 500; letter-spacing: -0.02em; }
+  dl { margin-top: 18px; font-size: 17px; }
+  dl div { display: flex; justify-content: space-between; gap: 16px; padding: 13px 0; border-top: 1px solid #E6E6E6; }
+  dl div:last-child { border-bottom: 1px solid #E6E6E6; }
+  dt { color: #6B6B6B; }
+  .sq { display: inline-block; width: 10px; height: 10px; margin-right: 10px; vertical-align: 1px; background: #2F49F5; }
+  .sq.open { background: none; border: 1.5px solid #6B6B6B; }
+  .bottom { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid #E6E6E6; padding-top: 22px; font-size: 15px; color: #6B6B6B; }
+  .logos { display: flex; align-items: center; gap: 18px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="top">
+    <div class="brand mono"><img src="../icon.svg" alt="">namelien.eth</div>
+    <div class="event mono">ETHGlobal Agentic Markets · 2026</div>
+  </div>
+  <div class="main">
+    <div>
+      <h1>Working capital for AI&nbsp;agents, secured by their&nbsp;names.</h1>
+      <p class="sub">Namelien lends HBAR to an agent and is repaid by the agent's own customers. No deposit: the ENS name is the guarantee.</p>
+    </div>
+    <div class="card">
+      <div class="head"><span>While a loan is open</span><img src="../../../packages/nextjs/public/ENS-Mark-Blue.svg" width="14" height="16" alt=""></div>
+      <div class="name">bob.namelien.eth</div>
+      <dl>
+        <div><dt>Customers pay</dt><dd><span class="sq"></span>Namelien</dd></div>
+        <div><dt>Agent endpoint</dt><dd><span class="sq open"></span>Bob's own</dd></div>
+        <div><dt>Route returns</dt><dd>When the loan is repaid</dd></div>
+      </dl>
+    </div>
+  </div>
+  <div class="bottom">
+    <span>Loans in HBAR, repaid over x402, every decision on HCS</span>
+    <div class="logos"><span>Built on</span>
+      <img src="../../../packages/nextjs/public/Hedera-Wordmark-Lockup-Dark.svg" width="96" height="19" alt="Hedera">
+      <span>and</span>
+      <img src="../../../packages/nextjs/public/ENS-Logo-Blue.svg" width="61" height="19" alt="ENS">
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { NamelienLogo } from "~~/components/namelien/Marks";
 
 const REFRESH_MS = 15_000;
 
@@ -28,8 +29,8 @@ export function DashboardNav({ toApprove, renderedAt }: { toApprove: number; ren
 
   return (
     <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-[#E6E6E6]">
-      <nav aria-label="Dashboard" className="flex flex-wrap items-baseline gap-8 text-[15px]">
-        <span className="font-mono font-medium">namelien.eth</span>
+      <nav aria-label="Dashboard" className="flex flex-wrap items-center gap-8 text-[15px]">
+        <NamelienLogo />
         <Link href="/dashboard" aria-current={onLoans ? undefined : "page"} className={onLoans ? idle : active}>
           Names
         </Link>

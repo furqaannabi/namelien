@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { LockMark } from "../../_components/LockMark";
+import { EnsName, HederaId } from "~~/components/namelien/Marks";
 import {
   BORROWER_NAME_RE,
   creditLimitTinybar,
@@ -37,7 +38,9 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
         <Link href="/dashboard" className="text-sm text-[#6B6B6B] hover:text-[#0E0E0E]">
           ← Names
         </Link>
-        <h1 className="mt-5 mb-0 text-[40px] sm:text-[56px] font-medium tracking-[-0.025em] break-all">{name}</h1>
+        <h1 className="mt-5 mb-0 text-[40px] sm:text-[56px] font-medium tracking-[-0.025em]">
+          <EnsName name={name} />
+        </h1>
         <p className="mt-4 text-[17px] leading-normal max-w-[620px]">
           {!b ? (
             <span className="text-[#6B6B6B]">
@@ -85,11 +88,15 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
               <dl className="m-0 text-[15px] border-b border-[#E6E6E6]">
                 <div className={row}>
                   <dt className="text-[#6B6B6B]">Payments go to</dt>
-                  <dd className="font-mono m-0">{b.repaymentAccountId}</dd>
+                  <dd className="m-0">
+                    <HederaId>{b.repaymentAccountId}</HederaId>
+                  </dd>
                 </div>
                 <div className={row}>
                   <dt className="text-[#6B6B6B]">{label(name)}&apos;s own account</dt>
-                  <dd className="font-mono m-0">{b.accountId}</dd>
+                  <dd className="m-0">
+                    <HederaId>{b.accountId}</HederaId>
+                  </dd>
                 </div>
                 <div className={row}>
                   <dt className="text-[#6B6B6B]">Locked in</dt>
@@ -118,8 +125,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
                 {b.receipts.map(receipt => (
                   <li key={receipt.transactionId} className={row}>
                     <span>
-                      <span className="font-mono">{receipt.payerAccountId}</span>{" "}
-                      <span className="text-[#6B6B6B]">paid</span>
+                      <HederaId>{receipt.payerAccountId}</HederaId> <span className="text-[#6B6B6B]">paid</span>
                     </span>
                     <a
                       href={hashscanTransaction(receipt.transactionId)}
