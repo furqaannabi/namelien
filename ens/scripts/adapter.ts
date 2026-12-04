@@ -1,11 +1,10 @@
 // Runs the borrower adapter on 127.0.0.1 (default port 4031). Read-only on
-// Sepolia: it needs no private key.
-import { resolve } from "node:path";
+// Sepolia and the Hedera mirror node: it needs no private key.
 import { createAdapter, type Observation } from "../src/adapter.ts";
 import { readBorrower } from "../src/borrower.ts";
 import { readClient } from "../src/ensv2.ts";
 import { lockReference } from "../src/lockref.ts";
-import { ReceiptStore } from "../src/receipts.ts";
+import { MIRROR_URL, settledReceipts } from "../src/settlements.ts";
 
 // Read state a couple of blocks deep: confirmed, and visible on every node of
 // a load-balanced public RPC.
@@ -18,8 +17,10 @@ function env(name: string): string {
 }
 
 const client = readClient();
-const store = new ReceiptStore(resolve(process.env.NAMELIEN_RECEIPTS_PATH ?? "data/receipts.jsonl"));
-await store.load();
+// The facilitator pays the fee of every x402 settlement, which is how receipts are found.
+const facilitatorAccountId = env("NAMELIEN_FACILITATOR_ACCOUNT_ID");
+if (!/^0\.0\.[1-9]\d{0,18}$/.test(facilitatorAccountId)) throw new Error("Invalid NAMELIEN_FACILITATOR_ACCOUNT_ID");
+const mirrorUrl = process.env.HEDERA_MIRROR_URL?.trim() || MIRROR_URL;
 
 async function observe(name: string): Promise<Observation | undefined> {
   const at = (await client.getBlockNumber()) - CONFIRMATIONS;
@@ -39,9 +40,8 @@ async function observe(name: string): Promise<Observation | undefined> {
 
 const server = createAdapter({
   observe,
-  store,
+  receipts: (payees, now) => settledReceipts(payees, { facilitatorAccountId, mirrorUrl, now }),
   adapterToken: env("NAMELIEN_ADAPTER_TOKEN"),
-  receiptsToken: env("NAMELIEN_RECEIPTS_TOKEN"),
 });
 const port = Number(process.env.NAMELIEN_ADAPTER_PORT ?? "4031");
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error("Invalid NAMELIEN_ADAPTER_PORT");

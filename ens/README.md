@@ -36,7 +36,7 @@ npm --prefix ens run issue -- --label bob --borrower 0x<borrower EVM address> \
 
 ## Borrower adapter (for the underwriting service)
 
-`npm --prefix ens run adapter` starts the adapter on `127.0.0.1:4031`. It only reads Sepolia and never uses the private key. Set `NAMELIEN_ADAPTER_TOKEN` and `NAMELIEN_RECEIPTS_TOKEN` in `ens/.env`; generate each with `openssl rand -hex 32`. Then set the **same** adapter token in `agents/.env`, with `NAMELIEN_ADAPTER_URL=http://127.0.0.1:4031/borrowers`.
+`npm --prefix ens run adapter` starts the adapter on `127.0.0.1:4031`. It only reads Sepolia and the Hedera mirror node, and never uses the private key. In `ens/.env`, set `NAMELIEN_ADAPTER_TOKEN` (generate it with `openssl rand -hex 32`) and `NAMELIEN_FACILITATOR_ACCOUNT_ID`, the x402 facilitator's fee-payer account. `yarn agents:setup-testnet` writes both. Then set the **same** adapter token in `agents/.env`, with `NAMELIEN_ADAPTER_URL=http://127.0.0.1:4031/borrowers`.
 
 **`GET /borrowers/<name>.namelien.eth`** (adapter token) returns the contract in [agents/README.md](../agents/README.md#apurva--furqaan-authenticated-borrower-adapter). `accountId` comes from the name's `eth.namelien.hedera-account` record, and `repaymentAccountId` from its Hedera address record. `paymentLocked` is true only if every check passes:
 
@@ -48,14 +48,8 @@ npm --prefix ens run issue -- --label bob --borrower 0x<borrower EVM address> \
 
 `lockReference` is `sepolia:<tx>`, the newest transaction that changed the payment route or permissions. Endpoint edits don't change it, so a borrower updating its URL won't void an approved loan. Everything is read 2 blocks deep, so it reflects confirmed state, and a lagging public RPC node doesn't matter. A name that isn't issued returns 404, and any chain error returns 502, which the underwriter treats as "no evidence".
 
-**`POST /receipts`** (receipts token, for x402 resource servers only) must be called after each **successful settle**:
+**Receipts** come from the Hedera mirror node, so resource servers report nothing. The facilitator settles every x402 payment for our resource server and nothing else, so each settlement is a `CRYPTOTRANSFER` whose transaction ID (and fee) belongs to the facilitator. The adapter returns every such transfer from the last 7 days into the borrower's own or repayment account, and only where one customer paid the full net credit (see [settlements.ts](src/settlements.ts)). Restarts lose nothing. If the mirror node fails, the adapter returns 502. The underwriter re-verifies each receipt on the mirror node.
 
-```sh
-curl http://127.0.0.1:4031/receipts \
-  -H "Authorization: Bearer $NAMELIEN_RECEIPTS_TOKEN" -H 'Content-Type: application/json' \
-  -d '{"transactionId":"0.0.x@seconds.nanos","payerAccountId":"0.0.customer","payToAccountId":"0.0.repayment","amountTinybar":"1000000"}'
-```
+Limits: each borrower needs its own repayment account, because a payment into a shared one can't be attributed to a name. A receipt proves that a transfer happened, not that the payer is a real customer, so this doesn't stop wash trading.
 
-Reporting the same transaction again with the same details is a no-op; reporting it with different details returns 409. Add `"borrowerName":"bob.namelien.eth"` if repayment accounts are shared. The adapter returns receipts from the last 8 days that were paid to the borrower's own or repayment account. The underwriter re-verifies each one on the mirror node. A receipt proves that a transfer happened, not that the payer is a real customer, so this doesn't stop wash trading.
-
-Not built yet: lock/release scripts after repayment, and the x402 resource-server call to `POST /receipts` (Furqaan's side).
+Not built yet: lock/release scripts after repayment.
