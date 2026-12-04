@@ -59,6 +59,20 @@ Code: [sweep.ts](../agents/src/sweep.ts) (rules, tested), [sweeper.ts](../agents
 - **Balances:** read from the mirror node, because consensus nodes no longer answer `AccountBalanceQuery` (SDK 2.91 rejects it outright). The mirror lags by a few seconds, so a balance older than the account's last sweep is skipped until the mirror catches up.
 - **Keys:** the sweeper holds only the repayment key. It reads loans with the API token and never touches the lender key or the facilitator key.
 
+## The loan book on HCS
+
+The underwriting service writes every loan event to its HCS topic:
+- the decision: borrower, its accounts, principal, fee, amount owed, revenue evidence hash and reasoning
+- human approval, the disbursement intent, the disbursement and each repayment
+
+Only the lender's key can submit to that topic. `yarn agents:book` rebuilds the book from the topic alone, through the mirror node, without the underwriting service ([hcsbook.ts](../agents/src/hcsbook.ts)). It checks that:
+
+- the topic's submit key is the lender account's key, so no one else wrote these events
+- each disbursement is a lender → borrower transfer of the principal, and each repayment a repayment account → lender transfer of the reported share, exactly as the mirror shows them
+- each message is a complete event (a decision spans several HCS chunks), and each event belongs to a loan with a decision
+
+It prints each loan and the totals (or `--json`), and exits 1 if any check fails.
+
 ## Run it on testnet
 
 ```sh
@@ -84,6 +98,8 @@ RESOURCE_URL=http://localhost:3000/api/files/<id>/download PAY_TO_NAME=bob.namel
   BUYER_ACCOUNT_ID=... BUYER_PRIVATE_KEY=... yarn x402:buy
 
 # 5. Request a loan (agents/README.md), keep buying, and watch the sweeper repay it.
+# 6. Anyone can audit the result from HCS alone:
+yarn agents:book
 ```
 
 Tests: `yarn agents:test` (includes the sweep against the real underwriting service), `npm --prefix ens test` (the adapter and its mirror receipts, checked with the underwriter's own parser) and `yarn next:test` (EVM mapping, pay-by-name refusal).
