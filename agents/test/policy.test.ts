@@ -56,6 +56,7 @@ test("request boundary rejects floats, negative, noncanonical and oversized amou
   }
   assert.deepEqual(parseRequest(context().request), context().request);
   assert.throws(() => parseRequest({ ...context().request, borrowerName: "Bob.eth" }));
+  assert.throws(() => parseRequest({ ...context().request, requestId: "__proto__" }));
 });
 
 test("normalizes SDK transaction IDs and validates adapter identity", () => {

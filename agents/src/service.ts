@@ -165,7 +165,7 @@ export class UnderwritingService {
     });
   }
 
-  repay(id: string, value: PaymentReceipt): Promise<Loan> {
+  repay(id: string, value: Pick<PaymentReceipt, "transactionId" | "amountTinybar">): Promise<Loan> {
     return this.serialized(async () => {
       const loan = this.get(id);
       const receipt: PaymentReceipt = { transactionId: transactionId(value.transactionId), amountTinybar: amount(value.amountTinybar), payerAccountId: loan.context.borrower.repaymentAccountId, payToAccountId: this.deps.lenderAccountId };

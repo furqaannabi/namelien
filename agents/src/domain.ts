@@ -73,7 +73,7 @@ export function amount(value: unknown): string {
 }
 
 export function account(value: unknown): string {
-  return text(value, /^0\.0\.(0|[1-9]\d{0,18})$/, "Hedera account ID");
+  return text(value, /^0\.0\.[1-9]\d{0,18}$/, "Hedera account ID");
 }
 
 export function timestamp(value: unknown): string {
@@ -110,7 +110,7 @@ export function parseBorrower(value: unknown, expectedName: string): Borrower {
     accountId: account(data.accountId),
     repaymentAccountId: account(data.repaymentAccountId),
     paymentLocked: data.paymentLocked,
-    lockReference: text(data.lockReference, /^[^\r\n]{1,256}$/, "payment-lock reference"),
+    lockReference: text(data.lockReference, data.paymentLocked ? /^[^\r\n]{1,256}$/ : /^[^\r\n]{0,256}$/, "payment-lock reference"),
     observedAt: timestamp(data.observedAt),
     receipts: data.receipts.map(value => {
       const receipt = object(value);
