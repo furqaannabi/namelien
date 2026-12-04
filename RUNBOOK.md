@@ -96,8 +96,8 @@ FACILITATOR_PRIVATE_KEY=0x...
 yarn infra:up
 ```
 
-Expected: `minio`, `minio-init`, and `facilitator` containers start. `minio-init` logs
-`MinIO ready: private bucket x402-files created` then exits 0.
+Expected: `minio` and `facilitator` containers start, and `minio` creates the private
+`x402-files` bucket on first start (`bitnamilegacy/minio`; MinIO no longer publishes images).
 
 ### 2.3 Verify MinIO
 

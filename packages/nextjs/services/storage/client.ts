@@ -20,7 +20,7 @@ const S3_REGION = process.env.S3_REGION ?? "us-east-1";
 const S3_ACCESS_KEY = process.env.S3_ACCESS_KEY ?? process.env.MINIO_ROOT_USER ?? "minioadmin";
 const S3_SECRET_KEY = process.env.S3_SECRET_KEY ?? process.env.MINIO_ROOT_PASSWORD ?? "minioadmin";
 
-/** Bucket that holds every uploaded object. Created by the `minio-init` compose service. */
+/** Bucket that holds every uploaded object. Created private by the `minio` compose service. */
 export const S3_BUCKET = process.env.S3_BUCKET ?? "x402-files";
 
 /** MinIO requires path-style URLs; leave true unless using AWS virtual-hosted buckets. */
