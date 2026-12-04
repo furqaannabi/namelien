@@ -97,6 +97,7 @@ const calls: Hex[] = [
   setterCall("address", name, HEDERA_COIN_TYPE, longZeroAddress(repaymentAccount)),
   setterCall("data", name, PAYMENT_PREFERENCE_KEY, nativeAssetPreference(HEDERA_TESTNET_CHAIN_ID)),
   setterCall("text", name, TEXT_KEYS.hederaAccount, borrowerAccount),
+  setterCall("text", name, TEXT_KEYS.repaymentAccount, repaymentAccount),
   setterCall("text", name, TEXT_KEYS.loanStatus, "none"),
   setterCall("text", name, TEXT_KEYS.creditLimit, "0"),
   setterCall("text", name, TEXT_KEYS.outstanding, "0"),

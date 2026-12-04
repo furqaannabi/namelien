@@ -1,0 +1,101 @@
+// Runs the ENS keeper (src/keeper.ts): releases repaid borrowers' payment
+// routes on a timer and serves POST /lock/<name> on 127.0.0.1 (default 4032).
+// It signs with the namelien.eth owner key, so it runs beside the adapter and
+// never inside Next.js.
+import type { Hex } from "viem";
+import { readBorrower } from "../src/borrower.ts";
+import {
+  HEDERA_COIN_TYPE,
+  longZeroAddress,
+  resolverAbi,
+  setterCall,
+  signer,
+  TEXT_KEYS,
+} from "../src/ensv2.ts";
+import { createKeeper, type LoanBook, type NameView } from "../src/keeper.ts";
+
+function env(name: string): string {
+  const value = process.env[name]?.trim();
+  if (!value) throw new Error(`Missing ${name} in ens/.env`);
+  return value;
+}
+
+const apiUrl = new URL(env("NAMELIEN_API_URL"));
+if (apiUrl.protocol !== "https:" && !(apiUrl.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(apiUrl.hostname)))
+  throw new Error("NAMELIEN_API_URL must use HTTPS or loopback HTTP");
+const apiToken = env("NAMELIEN_API_TOKEN");
+const intervalSeconds = Number(process.env.NAMELIEN_KEEPER_INTERVAL_SECONDS ?? "60");
+if (!Number.isFinite(intervalSeconds) || intervalSeconds < 15) throw new Error("NAMELIEN_KEEPER_INTERVAL_SECONDS must be at least 15");
+const { account, client, write } = signer();
+
+async function loans(): Promise<LoanBook> {
+  const response = await fetch(new URL("/loans", apiUrl), {
+    headers: { Authorization: `Bearer ${apiToken}` },
+    redirect: "error",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!response.ok) throw new Error(`Underwriter answered ${response.status}`);
+  const book = (await response.json()) as Partial<LoanBook>;
+  return { loans: book.loans ?? [], events: book.events ?? [] };
+}
+
+async function readName(name: string): Promise<NameView | undefined> {
+  const state = await readBorrower(client, name);
+  if (!state) return undefined;
+  if (state.namelien.toLowerCase() !== account.address.toLowerCase())
+    throw new Error(`This key (${account.address}) is not the namelien.eth owner (${state.namelien})`);
+  return {
+    name,
+    accountId: state.accountId,
+    routeAccountId: state.repaymentAccountId,
+    savedRepaymentAccountId: state.savedRepaymentAccountId,
+  };
+}
+
+async function setRoute(name: string, accountId: string, saveRepayment?: string) {
+  const before = await readBorrower(client, name);
+  if (!before) throw new Error(`${name} is not issued`);
+  const calls: Hex[] = [setterCall("address", name, HEDERA_COIN_TYPE, longZeroAddress(accountId))];
+  if (saveRepayment && before.savedRepaymentAccountId !== saveRepayment)
+    calls.push(setterCall("text", name, TEXT_KEYS.repaymentAccount, saveRepayment));
+  const receipt = await write(`route ${name} -> ${accountId}`, {
+    address: before.resolver,
+    abi: resolverAbi,
+    functionName: "multicall",
+    args: [calls],
+  });
+  // Read back at the confirmed block, straight from the name's resolver.
+  const after = await readBorrower(client, name, receipt.blockNumber);
+  if (after?.repaymentAccountId !== accountId) throw new Error(`Read-back mismatch for ${name}: ${after?.repaymentAccountId}`);
+  return { transactionHash: receipt.transactionHash, blockNumber: receipt.blockNumber };
+}
+
+const keeper = createKeeper({ loans, readName, setRoute, keeperToken: env("NAMELIEN_KEEPER_TOKEN") });
+
+let running = false;
+async function tick() {
+  if (running) return;
+  running = true;
+  try {
+    const results = await keeper.sweep();
+    for (const result of results) if (result.reason) console.log(`[namelien-keeper] ${result.name}: ${result.reason}`);
+  } catch (error) {
+    // Fail closed: without the loan book, nothing is released.
+    console.error(`[namelien-keeper] sweep skipped: ${error instanceof Error ? error.message.split("\n")[0] : error}`);
+  } finally {
+    running = false;
+  }
+}
+
+const port = Number(process.env.NAMELIEN_KEEPER_PORT ?? "4032");
+if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error("Invalid NAMELIEN_KEEPER_PORT");
+keeper.server.listen(port, "127.0.0.1", () => {
+  console.log(`[namelien-keeper] http://127.0.0.1:${port}/lock/<name>.namelien.eth · releasing every ${intervalSeconds} s`);
+  void tick();
+});
+const timer = setInterval(() => void tick(), intervalSeconds * 1000);
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.once(signal, () => {
+    clearInterval(timer);
+    keeper.server.close();
+  });
