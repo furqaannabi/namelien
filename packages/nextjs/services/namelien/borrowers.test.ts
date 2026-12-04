@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { borrowerDirectory, settledReceipts, x402Receipt } from "~~/services/namelien/borrowers";
-import { PaymentRecordError, hederaAccountForEvmAddress } from "~~/services/namelien/paymentRecord";
+import { PaymentRecordError, hederaAccountForEvmAddress, requirePayToName } from "~~/services/namelien/paymentRecord";
 
 const FACILITATOR = "0.0.700";
 const BORROWER = "0.0.100";
@@ -112,4 +112,17 @@ test("only accepts well-formed borrower directory entries", () => {
   process.env.NAMELIEN_BORROWERS = JSON.stringify({ "bob.eth": { accountId: BORROWER, repaymentAccountId: BORROWER } });
   assert.throws(() => borrowerDirectory(), /Invalid NAMELIEN_BORROWERS/);
   delete process.env.NAMELIEN_BORROWERS;
+});
+
+test("a buyer paying by name only signs options that pay the name's current account", async () => {
+  const resolve = async () => ({
+    accountId: REPAYMENT,
+    evmAddress: "0x0000000000000000000000000000000000000000" as const,
+  });
+  const challenge = { x402Version: 2, accepts: [{ payTo: BORROWER }, { payTo: REPAYMENT }] };
+  assert.deepEqual((await requirePayToName(challenge, "bob.namelien.eth", resolve)).accepts, [{ payTo: REPAYMENT }]);
+  await assert.rejects(
+    requirePayToName({ x402Version: 2, accepts: [{ payTo: BORROWER }] }, "bob.namelien.eth", resolve),
+    /asked for 0\.0\.100, but bob\.namelien\.eth's payment record says 0\.0\.200/,
+  );
 });

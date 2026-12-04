@@ -18,6 +18,7 @@ import {
   getFileRegistryHederaContractId,
 } from "~~/contracts/fileRegistryAbi";
 import { useHederaEvmAddress, useTargetNetwork } from "~~/hooks/scaffold-hbar";
+import { isEnsName } from "~~/services/namelien/paymentRecord";
 import { waitForHederaTransaction, writeContractViaNativeProvider } from "~~/services/web3/hederaContractWrite";
 import { useHederaWalletConnect } from "~~/services/web3/hederaWalletConnect";
 import { payAndGetDownloadUrl } from "~~/services/x402/client";
@@ -114,6 +115,7 @@ const FileDetail: NextPage = () => {
       const result = await payAndGetDownloadUrl({
         resourceUrl,
         hederaAccountId,
+        ...(file && isEnsName(file.payToAccountId) && { payToName: file.payToAccountId }),
       });
       notification.remove(toastId);
       notification.success("Payment settled — download ready");

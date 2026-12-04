@@ -46,6 +46,8 @@ async function buildWalletSigner(hederaAccountId: string): Promise<ClientHederaS
 export async function payAndGetDownloadUrl(params: {
   resourceUrl: string;
   hederaAccountId: string;
+  /** Pay by name: refuse unless the challenge pays this name's payment record. */
+  payToName?: string;
 }): Promise<PaidDownload> {
   if (!params.hederaAccountId) {
     throw new Error("Connect HashPack to pay in-browser.");
@@ -69,7 +71,11 @@ export async function payAndGetDownloadUrl(params: {
     .clone()
     .json()
     .catch(() => undefined);
-  const paymentRequired = httpClient.getPaymentRequiredResponse(name => first.headers.get(name), challengeBody);
+  let paymentRequired = httpClient.getPaymentRequiredResponse(name => first.headers.get(name), challengeBody);
+  if (params.payToName) {
+    const { requirePayToName } = await import("~~/services/namelien/paymentRecord");
+    paymentRequired = await requirePayToName(paymentRequired, params.payToName);
+  }
   const payload = await httpClient.createPaymentPayload(paymentRequired);
   const paymentHeaders = httpClient.encodePaymentSignatureHeader(payload);
 

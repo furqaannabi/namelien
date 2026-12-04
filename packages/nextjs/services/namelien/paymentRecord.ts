@@ -83,3 +83,26 @@ export async function resolvePaymentAccount(name: string): Promise<{ accountId: 
   if (!evmAddress) throw new PaymentRecordError(`${name} has no Hedera payment address`);
   return { accountId: await hederaAccountForEvmAddress(evmAddress), evmAddress };
 }
+
+/**
+ * Client side of "pay by name": keep only the x402 options that pay `name`'s
+ * current payment account, resolved independently of the server that sent
+ * the challenge.
+ *
+ * @throws {PaymentRecordError} When no option pays the name's account.
+ */
+export async function requirePayToName<T extends { accepts: ReadonlyArray<{ payTo: string }> }>(
+  paymentRequired: T,
+  name: string,
+  resolve: typeof resolvePaymentAccount = resolvePaymentAccount,
+): Promise<T> {
+  const { accountId } = await resolve(name);
+  const accepts = paymentRequired.accepts.filter(option => option.payTo === accountId);
+  if (!accepts.length) {
+    const asked = [...new Set(paymentRequired.accepts.map(option => option.payTo))].join(", ") || "nothing";
+    throw new PaymentRecordError(
+      `Refusing to pay: the server asked for ${asked}, but ${name}'s payment record says ${accountId}`,
+    );
+  }
+  return { ...paymentRequired, accepts };
+}
