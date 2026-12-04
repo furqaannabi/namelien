@@ -44,6 +44,22 @@ export type Loan = {
   reasoning: string;
   decisionHash: string;
   transactionId?: string;
+  humanApprovedAt?: string;
+  disbursementStartedAt?: string;
+  // The evidence the decision was made on. Older loan books may lack it.
+  context?: CreditContext;
+  modelUsage?: { modelId?: string };
+  // Each agent's reasoning on its own, when the underwriter records it.
+  underwriterReasoning?: string;
+  riskReasoning?: string;
+};
+
+export type CreditContext = {
+  borrower: Borrower;
+  revenue: { observedAt: string; windowStart: string; totalTinybar: string; transactionIds: string[] };
+  poolBalanceTinybar: string;
+  borrowerDebtTinybar: string;
+  poolDebtTinybar: string;
 };
 
 export type AuditEvent = {
@@ -60,8 +76,9 @@ export const TINYBAR_PER_HBAR = 100_000_000n;
 export const POOL_LIMIT_TINYBAR = 500_000_000n;
 export const MAX_BORROWER_DEBT_TINYBAR = 100_000_000n;
 export const HUMAN_APPROVAL_ABOVE_TINYBAR = 10_000_000n;
-const REVENUE_MULTIPLE = 2n;
-const LOAN_FEE_BPS = 500n;
+export const FEE_RESERVE_TINYBAR = 100_000_000n;
+export const REVENUE_MULTIPLE = 2n;
+export const LOAN_FEE_BPS = 500n;
 
 // Statuses whose outstanding amount is still owed or reserved.
 const DEBT_STATUSES: ReadonlySet<LoanStatus> = new Set(["approved", "disbursing", "disbursed", "execution_unknown"]);
@@ -196,4 +213,106 @@ export function shortHash(hash: string): string {
 
 export function label(name: string): string {
   return name.replace(/\.namelien\.eth$/, "");
+}
+
+// The underwriter's hard policy checks (agents/src/domain.ts riskReasons).
+const POLICY_REASONS: ReadonlySet<string> = new Set([
+  "ENS payment routing is not locked",
+  "Evidence is stale or future-dated",
+  "No verified customer revenue",
+  "Requested amount exceeds available credit",
+  "Proposed amount is outside lending limits",
+]);
+// The risk review recorded when the risk agent was never asked.
+const NO_REVIEW = "Hard policy rejected request";
+
+export type DecisionReasons = {
+  /** The underwriter agent's own words; undefined when policy stopped it before it ran. */
+  underwriter?: string;
+  /** The risk agent's own words; undefined when it was not asked. */
+  risk?: string;
+  /** Hard policy checks that failed. */
+  policy: string[];
+};
+
+/**
+ * Splits a loan's reasoning into the underwriter's, the risk agent's and the
+ * failed policy checks. The underwriter stores them joined as
+ * `underwriter; risk; ...policy`, so prefer separate fields when it sends them.
+ */
+export function decisionReasons(loan: Loan, events: AuditEvent[] = []): DecisionReasons {
+  const parts = (text: string) => text.split("; ").filter(part => part.trim());
+  let all = parts(loan.reasoning);
+  // A send blocked at the last check overwrites the reasoning with the policy
+  // reasons alone; the decision on HCS still holds the agents' words.
+  const decided = events.find(event => event.loanId === loan.id && event.type === "decision")?.details.reasoning;
+  if (decided && all.every(part => POLICY_REASONS.has(part))) all = [...parts(decided), ...all];
+  const policy = [...new Set(all.filter(part => POLICY_REASONS.has(part)))];
+  if (loan.underwriterReasoning !== undefined || loan.riskReasoning !== undefined)
+    return {
+      underwriter: loan.underwriterReasoning?.trim() || undefined,
+      risk: loan.riskReasoning && loan.riskReasoning !== NO_REVIEW ? loan.riskReasoning : undefined,
+      policy,
+    };
+  const words = all.filter(part => !POLICY_REASONS.has(part));
+  const unreviewed = words.indexOf(NO_REVIEW);
+  if (unreviewed >= 0) {
+    const underwriter = words.slice(0, unreviewed).join("; ");
+    return { underwriter: underwriter || undefined, policy };
+  }
+  if (words.length < 2) return { underwriter: words[0], policy };
+  return { underwriter: words.slice(0, -1).join("; "), risk: words.at(-1), policy };
+}
+
+export type LimitCap = { key: "income" | "borrower" | "pool" | "cash"; label: string; tinybar: bigint };
+
+/**
+ * The underwriter's credit limit at decision time, cap by cap
+ * (agents/src/domain.ts creditLimit). `binding` is the cap that set it.
+ */
+export function limitBreakdown(context: CreditContext): { caps: LimitCap[]; limit: bigint; binding: LimitCap["key"] } {
+  const afterFee = (debt: bigint) => (debt * 10_000n) / (10_000n + LOAN_FEE_BPS);
+  const borrowerDebt = BigInt(context.borrowerDebtTinybar);
+  const caps: LimitCap[] = [
+    {
+      key: "income",
+      label: `${REVENUE_MULTIPLE}× the week's income, less what it owes, less the fee`,
+      tinybar: afterFee(BigInt(context.revenue.totalTinybar) * REVENUE_MULTIPLE - borrowerDebt),
+    },
+    {
+      key: "borrower",
+      label: `${formatHbar(MAX_BORROWER_DEBT_TINYBAR)} HBAR per borrower, less what it owes, less the fee`,
+      tinybar: afterFee(MAX_BORROWER_DEBT_TINYBAR - borrowerDebt),
+    },
+    {
+      key: "pool",
+      label: `${formatHbar(POOL_LIMIT_TINYBAR)} HBAR lent across the pool, less what is out, less the fee`,
+      tinybar: afterFee(POOL_LIMIT_TINYBAR - BigInt(context.poolDebtTinybar)),
+    },
+    {
+      key: "cash",
+      label: `Cash in the pool, keeping ${formatHbar(FEE_RESERVE_TINYBAR)} HBAR for fees`,
+      tinybar: BigInt(context.poolBalanceTinybar) - FEE_RESERVE_TINYBAR,
+    },
+  ];
+  const lowest = caps.reduce((min, cap) => (cap.tinybar < min.tinybar ? cap : min));
+  return { caps, limit: lowest.tinybar > 0n ? lowest.tinybar : 0n, binding: lowest.key };
+}
+
+const EVENT_LABEL: Record<string, string> = {
+  decision: "Decided",
+  human_approval: "Approved by a person",
+  expired: "Approval expired",
+  execution_blocked: "Blocked before sending",
+  disbursement_intent: "Sending",
+  disbursed: "Sent",
+  repayment: "Repayment received",
+};
+
+/** A loan's audit events, oldest first, with a plain label each. */
+export function loanTimeline(events: AuditEvent[], loanId: string): Array<AuditEvent & { label: string }> {
+  return events
+    .filter(event => event.loanId === loanId)
+    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt))
+    .map(event => ({ ...event, label: EVENT_LABEL[event.type] ?? event.type.replace(/_/g, " ") }));
 }

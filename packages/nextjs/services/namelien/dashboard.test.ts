@@ -4,9 +4,12 @@ import {
   type Loan,
   awaitingApproval,
   creditLimitTinybar,
+  decisionReasons,
   formatHbar,
   hashscanTransaction,
+  limitBreakdown,
   loanHistory,
+  loanTimeline,
   lockTransactionUrl,
   owedTinybar,
   releaseReady,
@@ -131,4 +134,84 @@ test("links", () => {
   );
   assert.equal(lockTransactionUrl(bob.lockReference), `https://sepolia.etherscan.io/tx/0x${"1f".repeat(32)}`);
   assert.equal(lockTransactionUrl(""), undefined);
+});
+
+test("splits the joined reasoning into each agent's words and the policy checks", () => {
+  // Approved: underwriter; risk agent.
+  assert.deepEqual(
+    decisionReasons(loan("a", "disbursed", { reasoning: "Income covers it; cap at 0.1; No concerns." })),
+    {
+      underwriter: "Income covers it; cap at 0.1",
+      risk: "No concerns.",
+      policy: [],
+    },
+  );
+  // Underwriter declined, so the risk agent was never asked.
+  assert.deepEqual(decisionReasons(loan("b", "denied", { reasoning: "Too new.; Hard policy rejected request" })), {
+    underwriter: "Too new.",
+    policy: [],
+  });
+  // Policy stopped it before either agent ran.
+  const blocked = "ENS payment routing is not locked; Hard policy rejected request; ENS payment routing is not locked";
+  assert.deepEqual(decisionReasons(loan("c", "denied", { reasoning: blocked })), {
+    underwriter: undefined,
+    policy: ["ENS payment routing is not locked"],
+  });
+  // Separate fields win over splitting.
+  assert.deepEqual(
+    decisionReasons(
+      loan("d", "denied", { reasoning: "x; y", underwriterReasoning: "U; with a semicolon", riskReasoning: "R" }),
+    ),
+    { underwriter: "U; with a semicolon", risk: "R", policy: [] },
+  );
+  // Blocked at send time: the agents' words come back from the HCS decision event.
+  const events: AuditEvent[] = [
+    {
+      id: "1",
+      loanId: "e",
+      type: "decision",
+      createdAt: "2026-12-04T09:00:00Z",
+      details: { reasoning: "Fine.; Agreed." },
+    },
+  ];
+  assert.deepEqual(decisionReasons(loan("e", "denied", { reasoning: "ENS payment routing is not locked" }), events), {
+    underwriter: "Fine.",
+    risk: "Agreed.",
+    policy: ["ENS payment routing is not locked"],
+  });
+});
+
+test("shows which cap set the credit limit", () => {
+  const context = {
+    borrower: bob,
+    revenue: { observedAt: "", windowStart: "", totalTinybar: "10000000", transactionIds: ["t"] },
+    poolBalanceTinybar: "1000000000",
+    borrowerDebtTinybar: "0",
+    poolDebtTinybar: "0",
+  };
+  // 2 × 0.1 HBAR = 0.2, after the 5% fee 0.19047619.
+  const income = limitBreakdown(context);
+  assert.equal(income.binding, "income");
+  assert.equal(formatHbar(income.limit), "0.19047619");
+  // Lots of income: the 1 HBAR borrower cap binds.
+  assert.equal(
+    limitBreakdown({ ...context, revenue: { ...context.revenue, totalTinybar: "900000000" } }).binding,
+    "borrower",
+  );
+  // Almost no cash: cash binds, and the limit never goes below zero.
+  const dry = limitBreakdown({ ...context, poolBalanceTinybar: "50000000" });
+  assert.equal(dry.binding, "cash");
+  assert.equal(dry.limit, 0n);
+});
+
+test("orders a loan's events and labels them", () => {
+  const events: AuditEvent[] = [
+    { id: "2", loanId: "a", type: "disbursed", createdAt: "2026-12-04T09:02:00Z", details: {} },
+    { id: "1", loanId: "a", type: "decision", createdAt: "2026-12-04T09:00:00Z", details: {} },
+    { id: "3", loanId: "b", type: "decision", createdAt: "2026-12-04T09:01:00Z", details: {} },
+  ];
+  assert.deepEqual(
+    loanTimeline(events, "a").map(event => event.label),
+    ["Decided", "Sent"],
+  );
 });

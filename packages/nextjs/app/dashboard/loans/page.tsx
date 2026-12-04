@@ -2,10 +2,13 @@ import Link from "next/link";
 import { ApproveForm } from "./ApproveForm";
 import { EnsName, HederaId } from "~~/components/namelien/Marks";
 import {
+  type AuditEvent,
   HUMAN_APPROVAL_ABOVE_TINYBAR,
   type HistoryFilter,
+  type Loan,
   type LoanStatus,
   awaitingApproval,
+  decisionReasons,
   formatHbar,
   hashscanTransaction,
   label,
@@ -64,6 +67,12 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     approved
                   </p>
                   {loan.reasoning && <p className="mt-2 mb-0 text-[15px] max-w-[640px]">{loan.reasoning}</p>}
+                  <Link
+                    href={`/dashboard/loans/${encodeURIComponent(loan.id)}`}
+                    className="inline-block mt-2 text-[15px] hover:underline"
+                  >
+                    Why →
+                  </Link>
                 </div>
                 <ApproveForm loanId={loan.id} decisionHash={loan.decisionHash} />
               </div>
@@ -101,17 +110,26 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     key={loan.id}
                     className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-x-6 gap-y-2 items-baseline py-[18px] border-b border-[#E6E6E6] text-[15px]"
                   >
-                    <span>
-                      {formatHbar(loan.amountTinybar)} HBAR{" "}
+                    <Link href={`/dashboard/loans/${encodeURIComponent(loan.id)}`} className="hover:underline">
+                      {loan.status === "denied"
+                        ? formatHbar(loan.request.amountTinybar)
+                        : formatHbar(loan.amountTinybar)}{" "}
+                      HBAR{" "}
                       <span className="text-[#6B6B6B]">
                         to <EnsName name={label(loan.request.borrowerName)} />
                       </span>
-                    </span>
+                    </Link>
                     <span className={MUTED.has(loan.status) ? "text-[#6B6B6B]" : ""}>{statusLabel(loan.status)}</span>
                     <span className="text-[#6B6B6B]">
                       {loan.status === "disbursed"
                         ? `Owes ${formatHbar(loan.outstandingTinybar)} with fee`
-                        : loan.reasoning.split(/(?<=\.)\s/)[0]}
+                        : firstSentence(loan, loans.value.events)}{" "}
+                      <Link
+                        href={`/dashboard/loans/${encodeURIComponent(loan.id)}`}
+                        className="text-[#0E0E0E] whitespace-nowrap hover:underline"
+                      >
+                        Why →
+                      </Link>
                     </span>
                     {audit?.hcs ? (
                       <a
@@ -137,4 +155,11 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
       )}
     </>
   );
+}
+
+/** The most telling line of a decision: a failed rule, a veto, or the underwriter's first sentence. */
+function firstSentence(loan: Loan, events: AuditEvent[]): string {
+  const reasons = decisionReasons(loan, events);
+  const text = reasons.policy[0] ?? (loan.status === "denied" ? reasons.risk : undefined) ?? reasons.underwriter ?? "";
+  return text.split(/(?<=\.)\s/)[0];
 }
