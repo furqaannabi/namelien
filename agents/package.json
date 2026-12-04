@@ -7,7 +7,9 @@
     "test": "tsx --test test/*.test.ts",
     "check-types": "tsc --noEmit",
     "start": "tsx --env-file=.env src/server.ts",
-    "demo": "tsx scripts/demo.ts"
+    "sweep": "tsx --env-file=.env src/sweeper.ts",
+    "demo": "tsx scripts/demo.ts",
+    "setup:testnet": "tsx scripts/setup-testnet.ts"
   },
   "engines": {
     "node": ">=22.23.4 <23"
