@@ -63,6 +63,7 @@ Limits: each borrower needs its own repayment account, because a payment into a 
 
 - every loan under the name is `repaid`, and each repayment event has an HCS reference
 - nothing is outstanding, being sent, or waiting for approval
+- expired approvals with no transfer attempt no longer hold the route; uncertain transfers always do
 - the address still points at the repayment account those loans were made against (otherwise someone changed it by hand, so the keeper leaves it to a person)
 
 It re-reads ENS and the loan book right before writing, saves the repayment account in `eth.namelien.repayment-account`, and reads the record back. If the underwriter or Sepolia can't be read, it releases nothing.
