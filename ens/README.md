@@ -34,4 +34,28 @@ npm --prefix ens run issue -- --label bob --borrower 0x<borrower EVM address> \
 
 **Limits to state openly:** this lock binds what the *name* says. Customers who pay the borrower's raw address bypass it. Namelien holds root roles on every borrower's resolver, so borrowers trust Namelien to release the route after repayment. ENSIP-31 is a draft standard, and Hedera's ERC-7930 encoding here (EIP-155 chain type, chain 296) is our reading of the specs.
 
-Not built yet: lock/release scripts after repayment, and the authenticated borrower adapter that `agents/` calls.
+## Borrower adapter (for the underwriting service)
+
+`npm --prefix ens run adapter` starts the adapter on `127.0.0.1:4031`. It only reads Sepolia and never uses the private key. Set `NAMELIEN_ADAPTER_TOKEN` and `NAMELIEN_RECEIPTS_TOKEN` in `ens/.env`; generate each with `openssl rand -hex 32`. Then set the **same** adapter token in `agents/.env`, with `NAMELIEN_ADAPTER_URL=http://127.0.0.1:4031/borrowers`.
+
+**`GET /borrowers/<name>.namelien.eth`** (adapter token) returns the contract in [agents/README.md](../agents/README.md#apurva--furqaan-authenticated-borrower-adapter). `accountId` comes from the name's `eth.namelien.hedera-account` record, and `repaymentAccountId` from its Hedera address record. `paymentLocked` is true only if every check passes:
+
+- the resolver is an official ENSv2 Permissioned Resolver
+- Namelien holds the payment-record roles
+- the borrower can't edit either payment record
+- the borrower holds no resolver-wide roles
+- the borrower can't replace the resolver or subregistry
+
+`lockReference` is `sepolia:<tx>`, the newest transaction that changed the payment route or permissions. Endpoint edits don't change it, so a borrower updating its URL won't void an approved loan. Everything is read 2 blocks deep, so it reflects confirmed state, and a lagging public RPC node doesn't matter. A name that isn't issued returns 404, and any chain error returns 502, which the underwriter treats as "no evidence".
+
+**`POST /receipts`** (receipts token, for x402 resource servers only) must be called after each **successful settle**:
+
+```sh
+curl http://127.0.0.1:4031/receipts \
+  -H "Authorization: Bearer $NAMELIEN_RECEIPTS_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"transactionId":"0.0.x@seconds.nanos","payerAccountId":"0.0.customer","payToAccountId":"0.0.repayment","amountTinybar":"1000000"}'
+```
+
+Reporting the same transaction again with the same details is a no-op; reporting it with different details returns 409. Add `"borrowerName":"bob.namelien.eth"` if repayment accounts are shared. The adapter returns receipts from the last 8 days that were paid to the borrower's own or repayment account. The underwriter re-verifies each one on the mirror node. A receipt proves that a transfer happened, not that the payer is a real customer, so this doesn't stop wash trading.
+
+Not built yet: lock/release scripts after repayment, and the x402 resource-server call to `POST /receipts` (Furqaan's side).
