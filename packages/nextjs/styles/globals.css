@@ -150,3 +150,14 @@
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
+
+/* Namelien loader: each square fills in, then fades, in turn. */
+@keyframes namelien-step {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  40% {
+    opacity: 1;
+  }
+}

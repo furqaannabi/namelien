@@ -13,8 +13,9 @@ import { HederaWalletConnectProvider } from "~~/services/web3/hederaWalletConnec
 import { wagmiConfig } from "~~/services/web3/wagmiConfig";
 
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {
-  // The operator dashboard has its own header and no wallet.
-  if (usePathname().startsWith("/dashboard")) return <>{children}</>;
+  // Namelien's landing page and dashboard have their own header and no wallet.
+  const pathname = usePathname();
+  if (pathname === "/" || pathname.startsWith("/dashboard")) return <>{children}</>;
   return (
     <>
       <div className="flex flex-col min-h-screen">
@@ -41,7 +42,7 @@ export const ScaffoldHbarAppWithProviders = ({ children }: { children: React.Rea
     <WagmiProvider config={wagmiConfig as Config} reconnectOnMount={false}>
       <QueryClientProvider client={queryClient}>
         <HederaWalletConnectProvider>
-          <ProgressBar height="3px" color="#2299dd" />
+          <ProgressBar height="2px" color="#2F49F5" options={{ showSpinner: false }} />
           <ScaffoldHbarApp>{children}</ScaffoldHbarApp>
         </HederaWalletConnectProvider>
       </QueryClientProvider>

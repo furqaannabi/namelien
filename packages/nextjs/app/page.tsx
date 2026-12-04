@@ -1,151 +1,212 @@
-"use client";
-
 import Image from "next/image";
 import Link from "next/link";
-import { HederaPortalFaucet } from "@scaffold-hbar-ui/components";
-import type { NextPage } from "next";
-import { useAccount } from "wagmi";
-import { ArrowUpTrayIcon, ShoppingBagIcon } from "@heroicons/react/24/outline";
-import { HederaAddress } from "~~/components/scaffold-hbar";
-import { useTargetNetwork } from "~~/hooks/scaffold-hbar";
+import { BuiltWith } from "~~/components/namelien/BuiltWith";
+import { namelienMono, namelienSans } from "~~/components/namelien/fonts";
+import { earnedTinybar, formatHbar, lockTransactionUrl, shortHash } from "~~/services/namelien/dashboard";
+import { dashboardNames, getBorrower } from "~~/services/namelien/dashboardData";
+import { getMetadata } from "~~/utils/scaffold-hbar/getMetadata";
 
-const Home: NextPage = () => {
-  const { address: connectedAddress, status } = useAccount();
-  const { targetNetwork } = useTargetNetwork();
+export const metadata = getMetadata({
+  title: "Namelien: working capital for AI agents, secured by their names",
+  description: "Namelien lends HBAR to AI agents and is repaid by their customers, through the agent's ENS name.",
+});
+export const dynamic = "force-dynamic";
 
-  const isReconnecting = status === "reconnecting" || status === "connecting";
-  const isConnected = status === "connected" && connectedAddress;
+const STEPS = [
+  {
+    title: "An agent asks for a loan",
+    body: "It has a name like bob.namelien.eth and sells something over x402, paid in HBAR.",
+  },
+  {
+    title: "Our agent decides",
+    body: "It reads the borrower's last 7 days of income on the Hedera mirror node and lends up to twice that. A risk agent can veto, and big loans wait for a person.",
+  },
+  {
+    title: "The name routes payments to us",
+    body: "While the loan is open, the name's payment record points at an account Namelien controls, and only Namelien can change it.",
+  },
+  {
+    title: "Repaid, then released",
+    body: "Customers keep paying the name. Once the loan and fee are covered, the borrower gets its payment route back.",
+  },
+];
+
+const RULE = "border-t border-[#E6E6E6]";
+
+export default async function Home() {
+  const name = dashboardNames([])[0];
+  const borrower = name ? await getBorrower(name) : undefined;
+  const live = borrower?.ok ? borrower.value : null;
+  const lockUrl = live ? lockTransactionUrl(live.lockReference) : undefined;
 
   return (
-    <>
-      <div className="flex items-center flex-col grow">
-        <div className="hedera-gradient dark:bg-none dark:bg-hedera-charcoal w-full py-16 px-5">
-          <div className="flex flex-col items-center max-w-2xl mx-auto">
-            <Image
-              src="/Hedera-Icon-White.svg"
-              alt="Hedera icon"
-              width={80}
-              height={80}
-              className="mb-6 hidden dark:block"
-            />
-            <Image src="/Hedera-Icon-Dark.svg" alt="Hedera icon" width={80} height={80} className="mb-6 dark:hidden" />
-            <div className="flex flex-col items-center gap-1 mb-4">
-              <span className="block text-lg font-medium tracking-widest uppercase text-white/80 dark:text-white/60">
-                Built on Hedera
-              </span>
-              <span className="block text-lg font-medium tracking-widest uppercase text-white/80 dark:text-white/60">
-                For
-              </span>
-              <Image
-                src="/Hedera-Wordmark-Lockup-White.svg"
-                alt="Hedera"
-                width={240}
-                height={48}
-                className="mt-1 hidden dark:block"
-              />
-              <Image
-                src="/Hedera-Wordmark-Lockup-Dark.svg"
-                alt="Hedera"
-                width={240}
-                height={48}
-                className="mt-1 dark:hidden"
-              />
+    <div className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-white text-[#0E0E0E]`}>
+      <div className="max-w-[1120px] mx-auto px-5 sm:px-10">
+        <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-[#E6E6E6]">
+          <span className="font-mono font-medium text-[15px]">namelien.eth</span>
+          <nav aria-label="Main" className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[15px]">
+            <a href="#how" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
+              How it works
+            </a>
+            <Link href="/dashboard" className="font-medium hover:underline">
+              Dashboard →
+            </Link>
+          </nav>
+        </header>
+
+        <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-x-16 gap-y-12 pt-20 pb-24">
+          <div>
+            <p className="font-mono text-[13px] text-[#6B6B6B] m-0">ETHGlobal Agentic Markets · December 2026</p>
+            <h1 className="mt-5 mb-0 text-[44px] sm:text-[60px] leading-[1.02] font-medium tracking-[-0.035em]">
+              Working capital for AI agents, secured by their names.
+            </h1>
+            <p className="mt-6 mb-0 text-[19px] leading-normal text-[#3D3D3D] max-w-[520px]">
+              Namelien lends HBAR to an agent it has never met, and gets paid back by that agent&apos;s own customers.
+              No deposit: the agent&apos;s ENS name is the guarantee.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-6">
+              <Link
+                href="/dashboard"
+                className="inline-flex items-center min-h-12 px-6 bg-[#2F49F5] text-white text-[15px] font-medium hover:bg-[#2238D4]"
+              >
+                Open the dashboard
+              </Link>
+              <a href="#how" className="text-[15px] hover:underline">
+                How it works ↓
+              </a>
             </div>
           </div>
-        </div>
 
-        <div className="w-full max-w-4xl mx-auto px-5 -mt-8">
-          <div className="bg-base-100 rounded-2xl shadow-lg p-8">
-            {isReconnecting ? (
-              <div className="flex flex-col items-center gap-2">
-                <p className="font-semibold text-sm text-base-content/60 uppercase tracking-wider m-0">Connecting…</p>
-                <div className="h-8 w-48 rounded bg-base-200 animate-pulse" aria-hidden />
-              </div>
-            ) : isConnected ? (
-              <div className="flex flex-col items-center gap-2">
-                <p className="font-semibold text-sm text-base-content/60 uppercase tracking-wider m-0">
-                  Connected Address
-                </p>
-                <HederaAddress address={connectedAddress} chain={targetNetwork} />
-              </div>
+          <aside aria-label="Live borrower" className="self-end border-t-2 border-[#0E0E0E]">
+            <div className="flex justify-between items-baseline pt-4">
+              <span className="text-[13px] text-[#6B6B6B]">Live on Sepolia and Hedera testnet</span>
+              <Image src="/ENS-Mark-Blue.svg" alt="" aria-hidden="true" width={14} height={16} />
+            </div>
+            <div className="mt-3 text-[30px] font-medium tracking-[-0.02em] break-all">{name ?? "No borrower yet"}</div>
+            {live ? (
+              <dl className="mt-5 mb-0 text-[15px]">
+                <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
+                  <dt className="text-[#6B6B6B]">Customers pay</dt>
+                  <dd className="m-0">
+                    <span className="font-mono">{live.repaymentAccountId}</span>{" "}
+                    <span className="text-[#6B6B6B]">{live.paymentLocked ? "(Namelien)" : ""}</span>
+                  </dd>
+                </div>
+                <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
+                  <dt className="text-[#6B6B6B]">Route</dt>
+                  <dd className="m-0">
+                    <span
+                      aria-hidden="true"
+                      className={`inline-block size-2 mr-2.5 align-[2px] ${live.paymentLocked ? "bg-[#2F49F5]" : "border border-[#6B6B6B]"}`}
+                    />
+                    {live.paymentLocked ? "Locked to Namelien" : "Not locked"}
+                  </dd>
+                </div>
+                <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
+                  <dt className="text-[#6B6B6B]">Earned this week</dt>
+                  <dd className="m-0">{formatHbar(earnedTinybar(live))} HBAR</dd>
+                </div>
+                <div className={`flex justify-between gap-4 py-3 ${RULE} border-b`}>
+                  <dt className="text-[#6B6B6B]">Lock transaction</dt>
+                  <dd className="font-mono m-0">
+                    {lockUrl ? (
+                      <a href={lockUrl} target="_blank" rel="noreferrer" className="text-[#2F49F5] hover:underline">
+                        {shortHash(live.lockReference.slice("sepolia:".length))} ↗
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </dd>
+                </div>
+              </dl>
             ) : (
-              <div className="flex flex-col items-center gap-2">
-                <p className="font-semibold text-sm text-base-content/60 uppercase tracking-wider m-0">
-                  Connect HashPack to get started
-                </p>
-              </div>
+              <p className={`mt-5 pt-3 text-[15px] text-[#6B6B6B] ${RULE}`}>
+                The live view needs the ENS adapter running ({borrower && !borrower.ok ? borrower.error : "no name set"}
+                ).
+              </p>
             )}
-          </div>
-        </div>
-
-        <div className="w-full max-w-4xl mx-auto px-5 mt-8 pb-16">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl mx-auto">
-            <div className="bg-base-100 rounded-2xl shadow-md p-8 text-center flex flex-col items-center hover:shadow-lg transition-shadow border border-base-300">
-              <div className="w-14 h-14 rounded-full hedera-gradient flex items-center justify-center mb-4">
-                <ShoppingBagIcon className="h-7 w-7 text-white" />
-              </div>
-              <h3 className="font-bold text-lg mb-2">File Marketplace</h3>
-              <p className="text-base-content/70 text-sm m-0 mb-6">
-                Browse public and private files. Private downloads are gated behind x402 HBAR payments.
-              </p>
-              <Link href="/files" passHref className="btn btn-primary btn-sm">
-                Open Marketplace
+            {name && (
+              <Link href={`/dashboard/names/${name}`} className="inline-block mt-4 text-[15px] hover:underline">
+                See it in the dashboard →
               </Link>
-            </div>
+            )}
+          </aside>
+        </section>
 
-            <div className="bg-base-100 rounded-2xl shadow-md p-8 text-center flex flex-col items-center hover:shadow-lg transition-shadow border border-base-300">
-              <div className="w-14 h-14 rounded-full hedera-gradient flex items-center justify-center mb-4">
-                <ArrowUpTrayIcon className="h-7 w-7 text-white" />
-              </div>
-              <h3 className="font-bold text-lg mb-2">Upload a file</h3>
-              <p className="text-base-content/70 text-sm m-0 mb-6">
-                Register files on-chain, set a price in HBAR, and store content in private MinIO storage.
-              </p>
-              <Link href="/files/upload" passHref className="btn btn-primary btn-sm">
-                Upload
-              </Link>
+        <section id="how" aria-labelledby="how-h" className="border-t border-[#0E0E0E] pt-6 pb-24 scroll-mt-6">
+          <h2 id="how-h" className="text-[15px] font-medium m-0">
+            How it works
+          </h2>
+          <ol className="list-none m-0 mt-10 p-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-10 gap-y-12">
+            {STEPS.map((step, index) => (
+              <li key={step.title}>
+                <div className="font-mono text-[13px] text-[#6B6B6B]">0{index + 1}</div>
+                <h3 className="mt-3 mb-0 text-[20px] font-medium tracking-[-0.01em]">{step.title}</h3>
+                <p className="mt-3 mb-0 text-[15px] leading-relaxed text-[#3D3D3D]">{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          aria-labelledby="why-h"
+          className="border-t border-[#E6E6E6] pt-14 pb-24 grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-x-16 gap-y-8"
+        >
+          <h2 id="why-h" className="m-0 text-[32px] sm:text-[36px] leading-tight font-medium tracking-[-0.025em]">
+            Other agent lenders want a deposit. Namelien takes the name.
+          </h2>
+          <div className="text-[17px] leading-relaxed text-[#3D3D3D]">
+            <p className="m-0">
+              An agent&apos;s name is where its customers send money. Holding the right to that record is enough to get
+              repaid, without locking up the agent&apos;s cash.
+            </p>
+            <p className="mt-5 mb-0">
+              The catch, said plainly: it only works when customers pay the <em>name</em>. A customer who pays the
+              agent&apos;s raw account skips the lock, and borrowers trust Namelien to hand the route back after
+              repayment.
+            </p>
+          </div>
+        </section>
+
+        <section aria-labelledby="built-h" className="border-t border-[#0E0E0E] pt-6 pb-24">
+          <h2 id="built-h" className="text-[15px] font-medium m-0">
+            Built with
+          </h2>
+          <div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-x-16 gap-y-14">
+            <div>
+              <a href="https://hedera.com" target="_blank" rel="noreferrer" className="inline-block">
+                <Image src="/Hedera-Wordmark-Lockup-Dark.svg" alt="Hedera" width={152} height={30} />
+              </a>
+              <ul className="mt-6 mb-0 p-0 list-none text-[15px] leading-relaxed text-[#3D3D3D]">
+                <li className={`py-3 ${RULE}`}>Loans and repayments in native HBAR on testnet</li>
+                <li className={`py-3 ${RULE}`}>Customer payments settled over x402 by our own facilitator</li>
+                <li className={`py-3 ${RULE}`}>Income read live from the mirror node</li>
+                <li className={`py-3 ${RULE} border-b`}>Every lending decision and its reasoning logged on HCS</li>
+              </ul>
+            </div>
+            <div>
+              <a href="https://ens.domains" target="_blank" rel="noreferrer" className="inline-block">
+                <Image src="/ENS-Logo-Blue.svg" alt="ENS" width={96} height={30} />
+              </a>
+              <ul className="mt-6 mb-0 p-0 list-none text-[15px] leading-relaxed text-[#3D3D3D]">
+                <li className={`py-3 ${RULE}`}>Borrower subnames under namelien.eth on ENSv2, Sepolia</li>
+                <li className={`py-3 ${RULE}`}>
+                  A Hedera payment address (ENSIP-11) and payment preference (ENSIP-31)
+                </li>
+                <li className={`py-3 ${RULE}`}>Enhanced Access Control locks those records to Namelien</li>
+                <li className={`py-3 ${RULE} border-b`}>Borrowers keep their own agent endpoints (ENSIP-26)</li>
+              </ul>
             </div>
           </div>
+        </section>
 
-          <div className="mt-8 bg-base-100 rounded-2xl shadow-md p-8 border border-base-300">
-            <h3 className="font-bold text-lg mb-4 text-center">Quick Start</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-              <div className="flex items-start gap-3">
-                <span className="font-bold text-primary text-lg leading-none mt-0.5">1</span>
-                <div>
-                  <p className="m-0 font-medium">Start local infra</p>
-                  <code className="text-xs bg-base-200 px-2 py-1 rounded">yarn infra:up</code>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="font-bold text-primary text-lg leading-none mt-0.5">2</span>
-                <div>
-                  <p className="m-0 font-medium">Deploy FileRegistry</p>
-                  <code className="text-xs bg-base-200 px-2 py-1 rounded">
-                    yarn hardhat:deploy --network hederaTestnet
-                  </code>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="font-bold text-primary text-lg leading-none mt-0.5">3</span>
-                <div>
-                  <p className="m-0 font-medium">Get testnet HBAR</p>
-                  <HederaPortalFaucet variant="link" label="portal.hedera.com/faucet" showIcon={false} />
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <span className="font-bold text-primary text-lg leading-none mt-0.5">4</span>
-                <div>
-                  <p className="m-0 font-medium">Run the app</p>
-                  <code className="text-xs bg-base-200 px-2 py-1 rounded">yarn next:dev</code>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+        <footer className="border-t border-[#E6E6E6] py-8 flex flex-wrap items-center justify-between gap-4">
+          <span className="text-[13px] text-[#6B6B6B]">
+            Furqaan · Chanchal · Apurva · testnet demo, not production lending
+          </span>
+          <BuiltWith />
+        </footer>
       </div>
-    </>
+    </div>
   );
-};
-
-export default Home;
+}
