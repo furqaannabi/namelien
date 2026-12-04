@@ -73,7 +73,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
             className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] border-t border-[#0E0E0E] border-b border-b-[#E6E6E6]"
           >
             <Figure title="Owes" value={loans.ok ? formatHbar(owed) : "—"} />
-            <Figure title="Credit limit" value={formatHbar(creditLimitTinybar(b))} divided />
+            <Figure title="Income-based limit" value={formatHbar(creditLimitTinybar(b, loanList))} divided />
             <Figure title="Earned this week" value={formatHbar(earnedTinybar(b))} divided />
           </section>
 

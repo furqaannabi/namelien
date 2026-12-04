@@ -46,8 +46,8 @@ export default async function NamesPage() {
                   </span>
                   <span className="text-[15px] text-[#6B6B6B]">
                     Owes{" "}
-                    <span className="text-[#0E0E0E]">{loans.ok ? formatHbar(owedTinybar(loanList, name)) : "—"}</span>{" "}
-                    of {formatHbar(creditLimitTinybar(borrower.value))} HBAR
+                    <span className="text-[#0E0E0E]">{loans.ok ? formatHbar(owedTinybar(loanList, name)) : "—"}</span> ·
+                    income-based limit {formatHbar(creditLimitTinybar(borrower.value, loanList))} HBAR
                   </span>
                 </>
               ) : (

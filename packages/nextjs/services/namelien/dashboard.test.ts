@@ -57,10 +57,17 @@ test("formats tinybar as HBAR without floats", () => {
   assert.equal(formatHbar("123456789012345678"), "1234567890.12345678");
 });
 
-test("credit limit is twice revenue, capped at 1 HBAR", () => {
-  assert.equal(creditLimitTinybar(bob), 20_000_000n);
+test("principal limit allows for the fee inside the debt ceiling", () => {
+  assert.equal(creditLimitTinybar(bob), 19_047_619n);
   const rich = { ...bob, receipts: [{ ...bob.receipts[0], amountTinybar: "90000000" }] };
-  assert.equal(creditLimitTinybar(rich), 100_000_000n);
+  assert.equal(creditLimitTinybar(rich), 95_238_095n);
+});
+
+test("available credit includes current debt and pending approvals, excluding expired unsent decisions", () => {
+  const pending = loan("loan-0001", "needs_approval");
+  assert.equal(creditLimitTinybar(bob, [pending], NOW), 14_047_619n);
+  assert.equal(creditLimitTinybar(bob, [{ ...pending, expiresAt: new Date(NOW - 1).toISOString() }], NOW), 19_047_619n);
+  assert.equal(creditLimitTinybar(bob, [loan("loan-0002", "disbursed")], NOW), 14_047_619n);
 });
 
 test("only open loans count as owed", () => {
@@ -80,6 +87,7 @@ test("expired approvals leave the queue and show in history", () => {
     loanHistory([live, stale], "all", NOW).map(l => l.id),
     ["loan-0002"],
   );
+  assert.equal(loanHistory([stale], "all", NOW)[0].status, "expired");
 });
 
 test("release needs repayment recorded on HCS and nothing else owed", () => {
@@ -96,6 +104,24 @@ test("release needs repayment recorded on HCS and nothing else owed", () => {
   assert.equal(releaseReady("bob.namelien.eth", [repaid], [{ ...onHcs, hcs: undefined }]), false);
   assert.equal(releaseReady("bob.namelien.eth", [repaid], [onHcs]), true);
   assert.equal(releaseReady("bob.namelien.eth", [repaid, loan("loan-0002", "disbursed")], [onHcs]), false);
+  assert.equal(
+    releaseReady(
+      "bob.namelien.eth",
+      [repaid, loan("loan-0002", "needs_approval", { expiresAt: new Date(NOW - 1).toISOString() })],
+      [onHcs],
+      NOW,
+    ),
+    true,
+  );
+  assert.equal(
+    releaseReady(
+      "bob.namelien.eth",
+      [repaid, loan("loan-0002", "execution_unknown", { outstandingTinybar: "0" })],
+      [onHcs],
+      NOW,
+    ),
+    false,
+  );
 });
 
 test("links", () => {
