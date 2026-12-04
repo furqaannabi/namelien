@@ -9,6 +9,11 @@
     ]
   },
   "scripts": {
+    "agents:install": "npm --prefix agents ci",
+    "agents:dev": "npm --prefix agents start",
+    "agents:test": "npm --prefix agents test",
+    "agents:check-types": "npm --prefix agents run check-types",
+    "agents:demo": "npm --prefix agents run demo",
     "format": "yarn next:format && yarn hardhat:format",
     "infra:up": "sh -c 'if docker compose version >/dev/null 2>&1; then docker compose up -d --build; else docker-compose up -d --build; fi'",
     "infra:down": "sh -c 'if docker compose version >/dev/null 2>&1; then docker compose down; else docker-compose down; fi'",

@@ -1,0 +1,25 @@
+name: Underwriting agents
+
+on:
+  push:
+    paths: ["agents/**", ".github/workflows/agents.yml", ".nvmrc"]
+  pull_request:
+    paths: ["agents/**", ".github/workflows/agents.yml", ".nvmrc"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agents
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: agents/package-lock.json
+      - run: npm ci
+      - run: npm run check-types
+      - run: npm test
+      - run: npm run demo

@@ -60,6 +60,8 @@ One TypeScript service:
 
 ## Build plan
 
+Implementation update: Chanchal's underwriting, risk review, credit limits, exact human approvals, durable execution/repayment state and Hedera/HCS adapters are in [agents/](../agents/README.md), with an offline demo and automated tests. The live ENS/settlement evidence adapter, payment routing, repayment sweep and dashboard must still be connected by the team. The service uses a persistent local loan book with HCS audit events; it does not replay its operational loan book from HCS. [Recording checklist](UNDERWRITING_DEMO.md).
+
 Everything in the Dec 3 and Dec 4 rows must work by the end of Dec 4.
 
 | Day | Furqaan | Chanchal | Apurva |

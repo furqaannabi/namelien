@@ -26,3 +26,6 @@ node_modules
 
 # cli
 dist
+
+# underwriting loan book and writer lock (must persist locally, never in git)
+agents/data/

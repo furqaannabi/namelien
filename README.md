@@ -6,6 +6,8 @@ Namelien lends HBAR or USDC to agents and is repaid from what their customers pa
 
 **Read first:** [docs/NAMELIEN.md](docs/NAMELIEN.md) for the TL;DR, prizes, architecture, build plan and demo script.
 
+**Underwriting implementation:** [agents/README.md](agents/README.md) covers Chanchal's Agent Kit service, risk policy, approval API, HCS audit trail, offline demo and the ENS/x402 adapter contract for team integration. Run `yarn agents:install`, then `yarn agents:test` and `yarn agents:demo`. Live ENS routing, the repayment sweep and dashboard remain separate team integration work.
+
 Team: Furqaan, Chanchal, Apurva.
 
 ---
