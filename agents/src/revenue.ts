@@ -66,10 +66,20 @@ export class MirrorNode {
     const url = new URL(path, this.base);
     if (url.origin !== this.base.origin || !url.pathname.startsWith("/api/v1/"))
       throw new ServiceError(502, "Invalid mirror pagination URL");
-    const response = await this.fetcher(url, {
-      signal: AbortSignal.timeout(15000),
-      redirect: "error",
-    });
+    let response: Response | undefined;
+    // The public mirror sometimes refuses or drops a connection. A GET is safe
+    // to retry; HTTP error statuses are not retried.
+    for (let attempt = 1; !response; attempt++) {
+      try {
+        response = await this.fetcher(url, {
+          signal: AbortSignal.timeout(15000),
+          redirect: "error",
+        });
+      } catch (error) {
+        if (attempt >= 4 || !(error instanceof TypeError)) throw error;
+        await new Promise((done) => setTimeout(done, 200 * 2 ** attempt));
+      }
+    }
     if (!response.ok)
       throw new ServiceError(
         502,
