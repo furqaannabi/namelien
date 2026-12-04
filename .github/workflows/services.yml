@@ -1,0 +1,32 @@
+name: ENS adapter and facilitator
+
+on:
+  push:
+    paths:
+      ["ens/**", "facilitator/**", "agents/src/domain.ts", ".github/workflows/services.yml", ".nvmrc"]
+  pull_request:
+    paths:
+      ["ens/**", "facilitator/**", "agents/src/domain.ts", ".github/workflows/services.yml", ".nvmrc"]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each is its own npm package. The ens tests also check the adapter's
+        # output with the underwriter's parser (agents/src/domain.ts, no dependencies).
+        package: [ens, facilitator]
+    defaults:
+      run:
+        working-directory: ${{ matrix.package }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: ${{ matrix.package }}/package-lock.json
+      - run: npm ci
+      - run: npm run check-types
+      - run: npm test
