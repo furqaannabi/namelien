@@ -73,7 +73,10 @@ yarn next:dev
 # 3. Apurva: set bob.namelien.eth's Hedera address record (coin type 2147483944) to the repayment
 #    account's EVM address (printed in testnet.env), lock it, and set NAMELIEN_PAYMENT_LOCKS.
 
-# 4. The borrower uploads a private file with pay-to "bob.namelien.eth". A customer agent pays by name:
+# 4. The borrower lists a private file paid to its name (or uses /files/upload with HashPack):
+SELLER_ACCOUNT_ID=... SELLER_PRIVATE_KEY=... FILE=./brief.md PRICE_HBAR=0.1 PAY_TO=bob.namelien.eth \
+  yarn namelien:list-file
+#    A customer agent then pays by name:
 RESOURCE_URL=http://localhost:3000/api/files/<id>/download PAY_TO_NAME=bob.namelien.eth \
   BUYER_ACCOUNT_ID=... BUYER_PRIVATE_KEY=... yarn x402:buy
 
