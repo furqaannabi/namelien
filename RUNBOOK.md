@@ -10,7 +10,7 @@ iteration lands. Run commands from the repository root unless stated otherwise.
 
 | Tool | Version | Needed for |
 | --- | --- | --- |
-| Node.js | ≥ 22.23.4 and < 23 (`.nvmrc`) — see [README § Node.js version](README.md#nodejs-version) | Hardhat, Next.js, facilitator, scripts |
+| Node.js | ≥ 22.23.4 and < 23 (`.nvmrc`) — see [`.nvmrc`](.nvmrc) | Hardhat, Next.js, facilitator, scripts |
 | Yarn | 3.2.3 (via corepack) | monorepo scripts |
 | Docker + Docker Compose | recent | Iteration 2 (MinIO + facilitator) |
 | A funded **ECDSA** Hedera testnet account | — | deploying contracts + running the facilitator |
@@ -337,7 +337,7 @@ hosted facilitator instead (e.g. Blocky402 testnet), set `FACILITATOR_URL` in
   Hedera JSON-RPC limits log queries to a **7-day** window (timestamp-based “blocks”).
 - **Docker required** — `yarn infra:up` starts MinIO and the facilitator containers.
 - **Node.js** — ≥ 22.23.4 and < 23 for Hardhat, Next.js, and the facilitator image
-  (`node:22.23.4-alpine`). See [README § Node.js version](README.md#nodejs-version).
+  (`node:22.23.4-alpine`). See [`.nvmrc`](.nvmrc).
 - **Pin `@x402/hedera`** — the package is young; expect API churn across releases.
 - **No on-chain privacy** — transfer amounts, accounts, and settlement txs are public on Hedera.
 

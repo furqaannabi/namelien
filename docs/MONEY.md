@@ -106,7 +106,32 @@ Tests: `yarn agents:test` (includes the sweep against the real underwriting serv
 
 ## Loan economics
 
-One loan end to end, with Namelien's costs: [README § Loan economics](../README.md#loan-economics-the-first-testnet-loan).
+`bob.namelien.eth` sells a file for 0.1 HBAR per download. Customers pay the name, so each payment lands in Bob's repayment account (0.0.11724603), which Namelien controls through the ENS lock. Loan `loan-001`, 4 Dec 2026, default policy:
+
+| Step | Transaction | Amount (HBAR) |
+| --- | --- | --- |
+| A customer buys the file, before any loan | [purchase 1](https://hashscan.io/testnet/transaction/1796371747.426712104) | 0.1 |
+| Credit limit: `min(2 × 0.1 revenue, 1) / 1.05` | | 0.19047619 |
+| Underwriter and risk reviewer approve; the decision goes to HCS first | [decision](https://hashscan.io/testnet/transaction/1796387676.899154815) | |
+| Loan to Bob's own account (at the 0.1 human-approval threshold, so no approval needed) | [loan](https://hashscan.io/testnet/transaction/1796387741.577361104) | 0.1 lent, 0.005 fee, 0.105 owed |
+| Sweep of purchase 1 | [sweep 1](https://hashscan.io/testnet/transaction/1796387758.377084904) | 0.05 to the lender, 0.05 to Bob |
+| Second purchase, then its sweep | [purchase 2](https://hashscan.io/testnet/transaction/1796387796.728641586), [sweep 2](https://hashscan.io/testnet/transaction/1796387829.547898883) | 0.04791945 to the lender, 0.04791945 to Bob |
+| Third purchase, then its sweep: repaid | [purchase 3](https://hashscan.io/testnet/transaction/1796388004.978594941), [sweep 3](https://hashscan.io/testnet/transaction/1796388027.959038104) | 0.00708055 to the lender, 0.08875835 to Bob |
+
+The repayment account pays each sweep's fee (0.0041611 HBAR) and keeps a 0.05 HBAR reserve, so a sweep splits a little less than the whole download. `yarn agents:book` rebuilds all of this from [the HCS topic](https://hashscan.io/testnet/topic/0.0.11724606) and finds every transfer on the mirror.
+
+**Namelien's side.** Revenue is the 0.005 HBAR fee. Costs, at the network's rate of $0.0481 per HBAR:
+
+| Cost | HBAR | USD |
+| --- | --- | --- |
+| Loan transfer fee | 0.00208055 | 0.0001 |
+| 6 HCS messages: the decision (0.0158, it carries the reasoning), disbursement intent, disbursed, 3 repayments (0.0063 to 0.0071 each) | 0.05016802 | 0.0024 |
+| Models: underwriter and reviewer on gpt-4.1-mini, 1,609 input and 103 output tokens (the loan's saved `modelUsage`), at $0.40 and $1.60 per million | | 0.0008 |
+| **Total** | | **0.0033** |
+
+The lender's balance went from 10 to 9.95275143 HBAR: +0.005 fee, −0.00208055, −0.05016802. Each loan costs 3 HCS messages plus one per repayment. The 5% fee covers about $0.0033 from a principal of about 1.4 HBAR, which is over the 1 HBAR per-borrower cap, so every loan at the default policy loses money. That's fine for a demo. To break even: larger loans, fewer HCS messages per loan, or a flat fee.
+
+**Paid by others.** The facilitator paid 0.00416111 HBAR to settle each download. Bob's sweeps cost him 0.0124833 HBAR in fees. Customers paid only the price.
 
 ## Still open
 
