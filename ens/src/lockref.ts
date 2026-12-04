@@ -18,7 +18,10 @@ const events = parseAbi([
 ]);
 
 type Change = { blockNumber: bigint; logIndex: number; transactionHash: Hex };
-const cache = new Map<Address, { scannedTo: bigint; latest?: Change }>();
+type Entry = { scannedTo: bigint; latest?: Change };
+const cache = new Map<Address, Entry>();
+// How far behind the scanned head a request may be and still reuse the cache.
+const REUSE_BEHIND_BLOCKS = 32n;
 
 function relevant(eventName: string | undefined, args: Record<string, unknown>): boolean {
   if (eventName === "AddressUpdated") return args.coinType === HEDERA_COIN_TYPE;
@@ -35,8 +38,19 @@ export async function lockReference(
   if (chunk < 1n) throw new Error("Log chunk must be at least 1 block");
   const key = resolver.toLowerCase() as Address;
   let entry = cache.get(key);
-  // A reorg or a different RPC may report an older head; rescan from scratch.
-  if (!entry || entry.scannedTo > toBlock) entry = { scannedTo: SCAN_START_BLOCK - 1n };
+  if (entry && entry.scannedTo > toBlock) {
+    // Load-balanced RPCs often report a head a block or two behind the last
+    // one. The cached answer still holds if its change is at or below toBlock;
+    // otherwise (or after a deep reorg) rescan from scratch.
+    const nearby = entry.scannedTo - toBlock <= REUSE_BEHIND_BLOCKS;
+    if (nearby && (!entry.latest || entry.latest.blockNumber <= toBlock)) return reference(entry);
+    entry = undefined;
+  }
+  if (!entry) {
+    entry = { scannedTo: SCAN_START_BLOCK - 1n };
+    // Stored now, so a scan cut short by a network error resumes where it stopped.
+    cache.set(key, entry);
+  }
   for (let from = entry.scannedTo + 1n; from <= toBlock; from += chunk) {
     const to = from + chunk - 1n < toBlock ? from + chunk - 1n : toBlock;
     const logs = await client.getLogs({ address: resolver, events, fromBlock: from, toBlock: to, strict: true });
@@ -47,8 +61,11 @@ export async function lockReference(
       if (!latest || change.blockNumber > latest.blockNumber || (change.blockNumber === latest.blockNumber && change.logIndex > latest.logIndex))
         entry.latest = change;
     }
-    entry.scannedTo = to;
+    if (to > entry.scannedTo) entry.scannedTo = to; // never backwards when two requests scan at once
   }
-  cache.set(key, entry);
+  return reference(entry);
+}
+
+function reference(entry: Entry): string | undefined {
   return entry.latest && `sepolia:${entry.latest.transactionHash}`;
 }
