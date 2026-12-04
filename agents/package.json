@@ -1,0 +1,12 @@
+{
+  "name": "@namelien/agents",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "check-types": "tsc --noEmit",
+    "start": "tsx --env-file=.env src/server.ts",
+    "demo": "tsx scripts/demo.ts"
+  }
+}
