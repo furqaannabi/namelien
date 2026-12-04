@@ -10,6 +10,10 @@
     "check-types": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts"
   },
+  "overrides": {
+    "protobufjs": "7.6.6",
+    "@grpc/grpc-js": "1.14.7"
+  },
   "dependencies": {
     "@x402/core": "^2.14.0",
     "@x402/hedera": "^2.13.2",
