@@ -1,0 +1,30 @@
+# The EC2 backend's MinIO and facilitator: the services of ../docker-compose.yml,
+# reachable only from the host. nginx proxies the paths the app needs. Run from
+# the repo root: sudo docker compose --env-file .env -f deploy/compose.yml up -d
+name: namelien
+services:
+  minio:
+    image: bitnamilegacy/minio:2025.5.24
+    ports:
+      - "127.0.0.1:9000:9000"
+    environment:
+      # No defaults: the bucket is reachable through nginx, so never minioadmin.
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?}
+      MINIO_DEFAULT_BUCKETS: ${S3_BUCKET:-x402-files}:none
+    volumes:
+      - minio-data:/bitnami/minio/data
+    restart: unless-stopped
+  facilitator:
+    build: ../facilitator
+    ports:
+      - "127.0.0.1:4020:4020"
+    environment:
+      PORT: 4020
+      X402_NETWORK: ${X402_NETWORK:-hedera:testnet}
+      FACILITATOR_ACCOUNT_ID: ${FACILITATOR_ACCOUNT_ID:?}
+      FACILITATOR_PRIVATE_KEY: ${FACILITATOR_PRIVATE_KEY:?}
+      HEDERA_MIRROR_URL: ${HEDERA_MIRROR_URL:-}
+    restart: unless-stopped
+volumes:
+  minio-data:
