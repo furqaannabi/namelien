@@ -7,7 +7,8 @@ import { HEDERA_COIN_TYPE, PAYMENT_PREFERENCE_KEY } from "./ensv2.ts";
 
 // No Namelien resolver exists before namelien.eth's subregistry (Sepolia block 12,267,939).
 export const SCAN_START_BLOCK = 12_267_900n;
-const CHUNK = 5_000n;
+// Blocks per eth_getLogs call. Some providers' free tiers allow only 10.
+export const DEFAULT_LOG_CHUNK = 5_000n;
 // Copied from the verified PermissionedResolver ABI (src/abi-PermissionedResolver.ts).
 const events = parseAbi([
   "event AddressUpdated(uint256 indexed recordId, uint256 coinType, bytes addressBytes)",
@@ -25,13 +26,19 @@ function relevant(eventName: string | undefined, args: Record<string, unknown>):
   return eventName === "EACRolesChanged" || eventName === "Upgraded";
 }
 
-export async function lockReference(client: PublicClient, resolver: Address, toBlock: bigint): Promise<string | undefined> {
+export async function lockReference(
+  client: PublicClient,
+  resolver: Address,
+  toBlock: bigint,
+  chunk: bigint = DEFAULT_LOG_CHUNK,
+): Promise<string | undefined> {
+  if (chunk < 1n) throw new Error("Log chunk must be at least 1 block");
   const key = resolver.toLowerCase() as Address;
   let entry = cache.get(key);
   // A reorg or a different RPC may report an older head; rescan from scratch.
   if (!entry || entry.scannedTo > toBlock) entry = { scannedTo: SCAN_START_BLOCK - 1n };
-  for (let from = entry.scannedTo + 1n; from <= toBlock; from += CHUNK) {
-    const to = from + CHUNK - 1n < toBlock ? from + CHUNK - 1n : toBlock;
+  for (let from = entry.scannedTo + 1n; from <= toBlock; from += chunk) {
+    const to = from + chunk - 1n < toBlock ? from + chunk - 1n : toBlock;
     const logs = await client.getLogs({ address: resolver, events, fromBlock: from, toBlock: to, strict: true });
     for (const log of logs) {
       if (!relevant(log.eventName, log.args as Record<string, unknown>)) continue;
