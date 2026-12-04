@@ -1,5 +1,4 @@
 import {
-  AccountBalanceQuery,
   AccountId,
   Client,
   Hbar,
@@ -53,12 +52,6 @@ export function createExecutor(
   const topic = account(topicId);
   const hcsKey = submitKey ? PrivateKey.fromStringECDSA(submitKey) : undefined;
   return {
-    balance: async () =>
-      (
-        await new AccountBalanceQuery().setAccountId(lender).execute(client)
-      ).hbars
-        .toTinybars()
-        .toString(),
     prepareTransactionId: () => TransactionId.generate(lender).toString(),
     transfer: async (loan: Loan, id: string) => {
       const response = await loanTransfer(loan, id, accountId).execute(client);

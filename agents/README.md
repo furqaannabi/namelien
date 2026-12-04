@@ -26,7 +26,7 @@ For a live testnet run, copy `.env.example` to `.env` **inside `agents/`**, supp
 | Revenue-based debt ceiling | Twice verified revenue, less existing debt |
 | Maximum borrower debt | 1 HBAR, including the new loan's fee |
 | Maximum pool debt | 5 HBAR, including fees and pending reservations |
-| Pool cash reserve | 1 HBAR, using a consensus balance query |
+| Pool cash reserve | 1 HBAR, using the mirror node balance (consensus nodes no longer serve balance queries) |
 | Human approval | Required above 0.1 HBAR of new principal |
 | Loan fee | 5% of principal, rounded up to a tinybar |
 | Adapter/evidence freshness | At most 120 seconds; future timestamps rejected |
