@@ -20,11 +20,11 @@ import type { Network, PaymentPayload, PaymentRequirements } from "@x402/core/ty
 import {
   PrivateKey,
   createHederaClient,
-  createHederaPreflightTransfer,
   createHederaSignAndSubmitTransaction,
   toFacilitatorHederaSigner,
 } from "@x402/hedera";
 import { ExactHederaScheme } from "@x402/hedera/exact/facilitator";
+import { createMirrorPreflightTransfer } from "./preflight.js";
 
 function requireEnv(name: string): string {
   const value = process.env[name];
@@ -41,6 +41,8 @@ const FEE_PAYER_ID = requireEnv("FACILITATOR_ACCOUNT_ID");
 const FEE_PAYER_KEY = PrivateKey.fromStringECDSA(requireEnv("FACILITATOR_PRIVATE_KEY"));
 // Optional custom consensus node endpoint (useful for private Hedera networks).
 const NODE_URL = process.env.HEDERA_NODE_URL || undefined;
+// Optional mirror node for the pre-settlement balance check; defaults to the public one for X402_NETWORK.
+const MIRROR_URL = process.env.HEDERA_MIRROR_URL || undefined;
 
 /**
  * Builds an SDK client for a CAIP-2 network with the fee-payer set as operator,
@@ -55,7 +57,8 @@ function buildClient(network: string) {
 const signer = toFacilitatorHederaSigner({
   getAddresses: () => [FEE_PAYER_ID],
   signAndSubmitTransaction: createHederaSignAndSubmitTransaction(buildClient, FEE_PAYER_KEY),
-  preflightTransfer: createHederaPreflightTransfer(buildClient),
+  // Consensus nodes no longer answer balance queries, so the package's preflight would fail every payment.
+  preflightTransfer: createMirrorPreflightTransfer(MIRROR_URL),
 });
 
 // `aliasPolicy: "reject"` mirrors the reference default: payTo must be a concrete

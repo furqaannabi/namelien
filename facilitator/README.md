@@ -52,6 +52,7 @@ npm start
 | `FACILITATOR_ACCOUNT_ID` | _(required)_     | ECDSA fee-payer account id (funded with HBAR); advertised to clients |
 | `FACILITATOR_PRIVATE_KEY`| _(required)_     | ECDSA key for co-signing and submitting settled transfers |
 | `HEDERA_NODE_URL`        | _(optional)_     | Custom consensus node endpoint for private Hedera setups |
+| `HEDERA_MIRROR_URL`      | _(optional)_     | Mirror node for the pre-settlement balance check (consensus nodes no longer answer balance queries); defaults to the public mirror for `X402_NETWORK` |
 
 The fee-payer account must be a real, funded **ECDSA** account dedicated to the facilitator.
 It pays Hedera network fees for every settled payment. Use a separate account from your
