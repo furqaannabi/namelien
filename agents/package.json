@@ -7,6 +7,7 @@
     "test": "tsx --test test/*.test.ts",
     "check-types": "tsc --noEmit",
     "start": "tsx --env-file=.env src/server.ts",
+    "sweep": "tsx --env-file=.env src/sweeper.ts",
     "demo": "tsx scripts/demo.ts"
   },
   "engines": {
