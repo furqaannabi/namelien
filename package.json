@@ -49,6 +49,7 @@
     "next:serve": "yarn workspace @sh/nextjs serve",
     "next:start": "yarn workspace @sh/nextjs start",
     "x402:buy": "yarn workspace @sh/nextjs x402:buy",
+    "namelien:list-file": "yarn workspace @sh/nextjs namelien:list-file",
     "postinstall": "husky",
     "precommit": "lint-staged",
     "lint-staged": "lint-staged"
