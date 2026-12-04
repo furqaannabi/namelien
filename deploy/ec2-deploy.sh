@@ -30,9 +30,10 @@ if changed ens; then pm2 restart namelien-adapter --update-env; fi
 if changed agents; then pm2 restart namelien-underwriting namelien-sweeper --update-env; fi
 pm2 save >/dev/null
 
-# Each service answers on its port (401 or 404 without a token is fine).
+# Each service answers on its port (401 or 404 without a token is fine). Retry
+# every error: while a container starts, Docker's proxy accepts then drops.
 for port in 4020 4031 4030; do
-  code=$(curl -s -o /dev/null -w '%{http_code}' --retry 15 --retry-delay 2 --retry-connrefused "http://127.0.0.1:$port/" || true)
+  code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 --retry 30 --retry-delay 2 --retry-all-errors "http://127.0.0.1:$port/" || true)
   if [ "$code" = 000 ]; then echo "[deploy] nothing answering on $port" >&2; exit 1; fi
 done
 pm2 jlist | python3 -c '
