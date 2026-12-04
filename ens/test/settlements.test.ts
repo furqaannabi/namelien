@@ -92,10 +92,11 @@ test("fails on foreign pagination links and mirror errors instead of returning p
   await assert.rejects(settledReceipts([BORROWER], { ...options, fetcher: down }), /Mirror node unavailable \(503\)/);
 });
 
-test("retries a refused mirror connection before giving up", async () => {
+test("retries a refused or hung mirror connection before giving up", async () => {
   let calls = 0;
   const flaky = (async () => {
-    if (++calls < 4) throw new TypeError("fetch failed");
+    if (++calls === 1) throw new DOMException("The operation was aborted due to timeout", "TimeoutError");
+    if (calls < 4) throw new TypeError("fetch failed");
     return Response.json({ transactions: [settlement("1796370000-000000001", REPAYMENT, 40_000_000)], links: { next: null } });
   }) as typeof fetch;
   const receipts = await settledReceipts([REPAYMENT], { facilitatorAccountId: FACILITATOR, now: NOW, fetcher: flaky });

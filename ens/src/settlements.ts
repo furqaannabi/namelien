@@ -30,14 +30,16 @@ const WINDOW_SECONDS = 7 * 24 * 60 * 60;
 const MAX_RECEIPTS = 1000;
 const MAX_PAGES = 50;
 
-// The public mirror sometimes refuses new connections, in bursts. A GET is
-// safe to retry; HTTP error statuses are not retried.
+// The public mirror sometimes refuses new connections, in bursts, or leaves a
+// request hanging. A GET is safe to retry; HTTP error statuses are not retried.
+// Four 5-second attempts usually fit the underwriter's 15-second deadline.
 async function get(fetcher: typeof fetch, url: URL): Promise<Response> {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await fetcher(url, { signal: AbortSignal.timeout(10_000), redirect: "error" });
+      return await fetcher(url, { signal: AbortSignal.timeout(5_000), redirect: "error" });
     } catch (error) {
-      if (attempt >= 4 || !(error instanceof TypeError)) throw error;
+      const hung = error instanceof DOMException && error.name === "TimeoutError";
+      if (attempt >= 4 || !(error instanceof TypeError || hung)) throw error;
       await new Promise((done) => setTimeout(done, 200 * 2 ** attempt));
     }
   }
