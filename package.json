@@ -10,6 +10,7 @@
   },
   "scripts": {
     "agents:install": "npm --prefix agents ci",
+    "agents:setup-testnet": "npm --prefix agents run setup:testnet --",
     "agents:dev": "npm --prefix agents start",
     "agents:test": "npm --prefix agents test",
     "agents:check-types": "npm --prefix agents run check-types",
