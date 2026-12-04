@@ -59,6 +59,20 @@ Code: [sweep.ts](../agents/src/sweep.ts) (rules, tested), [sweeper.ts](../agents
 - **Balances:** read from the mirror node, because consensus nodes no longer answer `AccountBalanceQuery` (SDK 2.91 rejects it outright). The mirror lags by a few seconds, so a balance older than the account's last sweep is skipped until the mirror catches up.
 - **Keys:** the sweeper holds only the repayment key. It reads loans with the API token and never touches the lender key or the facilitator key.
 
+## The loan book on HCS
+
+The underwriting service writes every loan event to its HCS topic:
+- the decision: borrower, its accounts, principal, fee, amount owed, revenue evidence hash and reasoning
+- human approval, the disbursement intent, the disbursement and each repayment
+
+Only the lender's key can submit to that topic. `yarn agents:book` rebuilds the book from the topic alone, through the mirror node, without the underwriting service ([hcsbook.ts](../agents/src/hcsbook.ts)). It checks that:
+
+- the topic's submit key is the lender account's key, so no one else wrote these events
+- each disbursement is a lender → borrower transfer of the principal, and each repayment a repayment account → lender transfer of the reported share, exactly as the mirror shows them
+- each message is a complete event (a decision spans several HCS chunks), and each event belongs to a loan with a decision
+
+It prints each loan and the totals (or `--json`), and exits 1 if any check fails.
+
 ## Run it on testnet
 
 ```sh
@@ -84,31 +98,15 @@ RESOURCE_URL=http://localhost:3000/api/files/<id>/download PAY_TO_NAME=bob.namel
   BUYER_ACCOUNT_ID=... BUYER_PRIVATE_KEY=... yarn x402:buy
 
 # 5. Request a loan (agents/README.md), keep buying, and watch the sweeper repay it.
+# 6. Anyone can audit the result from HCS alone:
+yarn agents:book
 ```
 
 Tests: `yarn agents:test` (includes the sweep against the real underwriting service), `npm --prefix ens test` (the adapter and its mirror receipts, checked with the underwriter's own parser) and `yarn next:test` (EVM mapping, pay-by-name refusal).
 
-## Loan economics (one loan, default policy)
+## Loan economics
 
-An example with the defaults: the borrower sells a file for 0.1 HBAR per download, and one customer download is verified before the loan.
-
-| Step | Amount |
-| --- | --- |
-| Verified revenue, last 7 days | 0.1 HBAR |
-| Credit limit: `min(2 × revenue, 1 HBAR) / 1.05` | 0.19047619 HBAR |
-| Principal (at the 0.1 HBAR human-approval threshold, so it executes automatically) | 0.1 HBAR |
-| Fee, 5% | 0.005 HBAR |
-| Owed | 0.105 HBAR |
-| Sweeps at 50% if each download is swept on its own | lender ≈ 0.05, ≈ 0.05, then the remaining ≈ 0.005. Repaid after 3 downloads |
-| Borrower receives from those 3 downloads | ≈ 0.195 HBAR (0.3 paid − 0.105 owed − the sweeps' own fees) |
-
-Namelien's revenue is the 0.005 HBAR fee. Its costs per loan:
-- at least 4 HCS messages at $0.0008 each: decision, disbursement intent, disbursed, plus one per credited sweep. More if an event is split into chunks.
-- one loan transfer.
-- two model calls (the underwriter and the reviewer).
-- data reads (mirror node and Sepolia RPC), which are free.
-
-The sweep's own fee is paid out of the incoming payments. At these sizes the loan does not cover its own audit trail. That is deliberate: amounts stay tiny for a demo. Break-even principal ≈ `cost per loan / (5% × HBAR price)`. **Before the README is final, replace this example with one real testnet loan:** its HashScan links, the measured fees and the model cost.
+One loan end to end, with Namelien's costs: [README § Loan economics](../README.md#loan-economics-one-loan-default-policy).
 
 ## Still open
 

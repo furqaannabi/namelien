@@ -159,3 +159,38 @@ test("matches a repayment to its actual payee, payer and amount", async () => {
   assert.equal(await mirror.payment({ ...receipt, amountTinybar: "1" }), false);
   assert.equal(await mirror.payment(receipt, new Date().toISOString()), false);
 });
+
+test("retries a refused mirror connection, but not an HTTP error", async () => {
+  let calls = 0;
+  const flaky = (async () => {
+    if (++calls < 4) throw new TypeError("fetch failed");
+    return Response.json({ ok: true });
+  }) as typeof fetch;
+  assert.deepEqual(
+    await new MirrorNode(undefined, flaky).get("/api/v1/network/nodes"),
+    { ok: true },
+  );
+  assert.equal(calls, 4);
+
+  calls = 0;
+  const down = (async () => {
+    calls++;
+    throw new TypeError("fetch failed");
+  }) as typeof fetch;
+  await assert.rejects(
+    new MirrorNode(undefined, down).get("/api/v1/network/nodes"),
+    /fetch failed/,
+  );
+  assert.equal(calls, 4, "gives up after four attempts");
+
+  calls = 0;
+  const unavailable = (async () => {
+    calls++;
+    return new Response("", { status: 503 });
+  }) as typeof fetch;
+  await assert.rejects(
+    new MirrorNode(undefined, unavailable).get("/api/v1/network/nodes"),
+    /unavailable \(503\)/,
+  );
+  assert.equal(calls, 1);
+});

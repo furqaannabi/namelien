@@ -225,7 +225,12 @@ export class UnderwritingService {
       this.book.state.loans[loan.id] = loan;
       this.event(loan, "decision", {
         borrowerName: request.borrowerName,
+        // With these, the HCS topic alone rebuilds the loan book (src/hcsbook.ts).
+        accountId: context.borrower.accountId,
+        repaymentAccountId: context.borrower.repaymentAccountId,
         amountTinybar: principal,
+        feeTinybar: fee,
+        outstandingTinybar: loan.outstandingTinybar,
         creditLimitTinybar: loan.creditLimitTinybar,
         revenueTinybar: context.revenue.totalTinybar,
         evidenceHash: createHash("sha256")

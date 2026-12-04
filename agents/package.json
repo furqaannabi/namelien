@@ -8,6 +8,7 @@
     "check-types": "tsc --noEmit",
     "start": "tsx --env-file=.env src/server.ts",
     "sweep": "tsx --env-file=.env src/sweeper.ts",
+    "book": "tsx --env-file-if-exists=.env scripts/book.ts",
     "demo": "tsx scripts/demo.ts",
     "setup:testnet": "tsx scripts/setup-testnet.ts"
   },

@@ -30,6 +30,19 @@ const WINDOW_SECONDS = 7 * 24 * 60 * 60;
 const MAX_RECEIPTS = 1000;
 const MAX_PAGES = 50;
 
+// The public mirror sometimes refuses new connections, in bursts. A GET is
+// safe to retry; HTTP error statuses are not retried.
+async function get(fetcher: typeof fetch, url: URL): Promise<Response> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetcher(url, { signal: AbortSignal.timeout(10_000), redirect: "error" });
+    } catch (error) {
+      if (attempt >= 4 || !(error instanceof TypeError)) throw error;
+      await new Promise((done) => setTimeout(done, 200 * 2 ** attempt));
+    }
+  }
+}
+
 function tinybars(value: unknown): bigint {
   if (typeof value === "number" && Number.isSafeInteger(value)) return BigInt(value);
   throw new Error("Mirror node returned an unsafe amount");
@@ -85,7 +98,7 @@ export async function settledReceipts(payees: string[], options: SettlementOptio
       if (page >= MAX_PAGES) throw new Error("Settlement history exceeds the mirror page budget");
       const url = new URL(next, mirrorUrl);
       if (url.origin !== origin) throw new Error("Invalid mirror pagination link");
-      const response = await fetcher(url, { signal: AbortSignal.timeout(10_000), redirect: "error" });
+      const response = await get(fetcher, url);
       if (!response.ok) throw new Error(`Mirror node unavailable (${response.status})`);
       const data = (await response.json()) as { transactions?: MirrorTransaction[]; links?: { next?: string | null } };
       if (!Array.isArray(data.transactions)) throw new Error("Invalid mirror history");
