@@ -9,7 +9,8 @@
     "setup-subregistry": "tsx --env-file=.env scripts/setup-subregistry.ts",
     "issue": "tsx --env-file=.env scripts/issue-subname.ts",
     "show": "tsx --env-file-if-exists=.env scripts/show.ts",
-    "adapter": "tsx --env-file=.env scripts/adapter.ts"
+    "adapter": "tsx --env-file=.env scripts/adapter.ts",
+    "set-payment-account": "tsx --env-file=.env scripts/set-payment-account.ts"
   },
   "engines": {
     "node": ">=22.23.4 <23"
