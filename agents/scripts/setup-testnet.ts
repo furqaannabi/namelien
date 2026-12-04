@@ -9,6 +9,7 @@ import {
   PrivateKey,
   TopicCreateTransaction,
 } from "@hiero-ledger/sdk";
+import { SWEEP_POLICY } from "../src/sweep.ts";
 
 // One-time testnet setup for Namelien's money side. A funded operator (for
 // example a portal.hedera.com account) creates every account the demo needs
@@ -21,14 +22,31 @@ import {
 
 const BORROWER_NAME = process.env.SETUP_BORROWER_NAME ?? "bob.namelien.eth";
 
-// Opening balances in HBAR. Loans are capped at 1 HBAR per borrower and 5 HBAR
-// for the pool, so these stay deliberately small.
+// Opening balances. Loans are capped at 1 HBAR per borrower and 5 HBAR for the
+// pool, so these stay deliberately small. The repayment account starts with
+// exactly the sweep reserve: anything above it is swept as customer revenue.
 const ROLES = [
-  { role: "facilitator", hbar: 20, purpose: "x402 fee payer (root .env only)" },
-  { role: "lender", hbar: 10, purpose: "lending pool and HCS operator" },
-  { role: "repayment", hbar: 1, purpose: `${BORROWER_NAME} repayment account` },
-  { role: "borrower", hbar: 1, purpose: `${BORROWER_NAME} own account` },
-  { role: "customer", hbar: 10, purpose: "demo x402 buyer" },
+  {
+    role: "facilitator",
+    hbar: new Hbar(20),
+    purpose: "x402 fee payer (root .env only)",
+  },
+  {
+    role: "lender",
+    hbar: new Hbar(10),
+    purpose: "lending pool and HCS operator",
+  },
+  {
+    role: "repayment",
+    hbar: Hbar.fromTinybars(SWEEP_POLICY.reserveTinybar.toString()),
+    purpose: `${BORROWER_NAME} repayment account (sweep reserve only)`,
+  },
+  {
+    role: "borrower",
+    hbar: new Hbar(1),
+    purpose: `${BORROWER_NAME} own account`,
+  },
+  { role: "customer", hbar: new Hbar(10), purpose: "demo x402 buyer" },
 ] as const;
 
 type Role = (typeof ROLES)[number]["role"];
@@ -74,7 +92,7 @@ try {
     const key = PrivateKey.generateECDSA();
     const tx = await new AccountCreateTransaction()
       .setECDSAKeyWithAlias(key)
-      .setInitialBalance(new Hbar(hbar))
+      .setInitialBalance(hbar)
       .setAccountMemo(`namelien ${role}`)
       .freezeWith(client)
       .sign(key);
@@ -89,7 +107,7 @@ try {
       mode: 0o600,
     });
     console.log(
-      `${role.padEnd(12)} ${created[role].accountId}  ${hbar} HBAR  ${purpose}`,
+      `${role.padEnd(12)} ${created[role].accountId}  ${hbar.toString()}  ${purpose}`,
     );
   }
 
