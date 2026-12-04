@@ -29,3 +29,5 @@ dist
 
 # underwriting loan book and writer lock (must persist locally, never in git)
 agents/data/
+# adapter's reported x402 settlement receipts
+ens/data/
