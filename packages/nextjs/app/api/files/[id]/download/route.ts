@@ -5,6 +5,7 @@ import {
   encodePaymentResponseHeader,
 } from "@x402/core/http";
 import type { PaymentRequirements, ResourceInfo } from "@x402/core/types";
+import { isEnsName, resolvePaymentAccount } from "~~/services/namelien/paymentRecord";
 import { RegistryNotDeployedError, getRegistryFile, isFileId, toPublicFile } from "~~/services/registry/server";
 import { createDownloadUrl } from "~~/services/storage/client";
 import {
@@ -25,7 +26,10 @@ export const dynamic = "force-dynamic";
  *  1. Look the file up in the on-chain `FileRegistry`.
  *  2. Public file -> mint a presigned download URL and return it for free.
  *  3. Private file -> require an x402 payment of `priceTinybar` HBAR to the
- *     owner's account, settled fresh on every download:
+ *     owner's account, settled fresh on every download. When the registry's
+ *     pay-to is a Namelien name, the account is read from the name's payment
+ *     record on every request, so payments follow it to Namelien's repayment
+ *     account while a loan is open:
  *       - No payment header -> 402 with `PAYMENT-REQUIRED`.
  *       - Payment present -> verify, then settle, then (only on success) mint
  *         the download URL and attach the `PAYMENT-RESPONSE` receipt.
@@ -68,6 +72,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   // Private files are gated behind a fresh x402 payment.
   const { context, resourceUrl } = makeHttpContext(req);
 
+  // Never fall back to another account: if the name cannot be read, do not charge.
+  let payTo = file.payToAccountId;
+  if (isEnsName(payTo)) {
+    try {
+      payTo = (await resolvePaymentAccount(payTo)).accountId;
+    } catch (error) {
+      console.error("[api/files/download] payment record lookup failed", error);
+      return NextResponse.json({ error: `Could not resolve the payment record of ${payTo}` }, { status: 503 });
+    }
+  }
+
   let server;
   try {
     server = await getResourceServer();
@@ -81,7 +96,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       {
         scheme: "exact",
         network: X402_NETWORK,
-        payTo: file.payToAccountId,
+        payTo,
         price: { asset: HBAR_ASSET, amount: file.priceTinybar.toString() },
         maxTimeoutSeconds: MAX_TIMEOUT_SECONDS,
       },

@@ -135,7 +135,6 @@ try {
     "# ---- packages/nextjs/.env (resource server and borrower adapter)",
     `NAMELIEN_ADAPTER_TOKEN=${adapterToken}`,
     `NAMELIEN_FACILITATOR_ACCOUNT_ID=${created.facilitator.accountId}`,
-    `NAMELIEN_LENDER_ACCOUNT_ID=${created.lender.accountId}`,
     `NAMELIEN_BORROWERS=${borrowers}`,
     "",
     "# ---- demo customer (yarn x402:buy)",

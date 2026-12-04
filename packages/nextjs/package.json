@@ -10,6 +10,7 @@
     "lint": "next lint",
     "serve": "next start",
     "start": "next dev",
+    "test": "tsx --test services/namelien/*.test.ts",
     "x402:buy": "tsx scripts/x402-buy.ts"
   },
   "dependencies": {
