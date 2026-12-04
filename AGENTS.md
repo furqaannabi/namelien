@@ -86,7 +86,7 @@ After `yarn hardhat:deploy`, ABIs and addresses land in `packages/nextjs/contrac
 | `packages/nextjs/utils/x402.ts` | Tinybar helpers |
 | `packages/nextjs/app/files/` | Marketplace UI |
 | `facilitator/` | Self-hosted verify/settle service |
-| `docker-compose.yml` | `minio`, `minio-init`, `facilitator` |
+| `docker-compose.yml` | `minio`, `facilitator` |
 
 ## FileRegistry
 
@@ -129,7 +129,7 @@ Owner updates: `setPrice`, `setVisibility`, `setPayTo`, `delistFile`. Enumeratio
 
 ## MinIO / S3 presigned URLs
 
-Bucket is private (`minio-init` sets anonymous access to none). Nothing is served directly from MinIO.
+Bucket is private (the `minio` service creates it with anonymous access set to none). Nothing is served directly from MinIO.
 
 - Upload: short-lived presigned PUT (`UPLOAD_URL_TTL_SECONDS` = 300)
 - Download: short-lived presigned GET (`DOWNLOAD_URL_TTL_SECONDS` = 60) minted only after public access or successful settle
@@ -142,8 +142,7 @@ Bucket is private (`minio-init` sets anonymous access to none). Nothing is serve
 
 | Service | Role | Ports |
 | ------- | ---- | ----- |
-| `minio` | Private S3-compatible storage | `9000` (API), `9001` (console) |
-| `minio-init` | Creates private bucket | one-shot |
+| `minio` | Private S3-compatible storage; creates the private bucket on start (`bitnamilegacy/minio`, as MinIO no longer publishes images) | `9000` (API), `9001` (console) |
 | `facilitator` | x402 verify/settle (`./facilitator`) | `4020` |
 
 ### Root `.env` (see `.env.example`)
