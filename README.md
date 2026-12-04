@@ -1,16 +1,116 @@
 # Namelien
 
-Working capital for AI agents, secured by their ENS names. Built for ETHGlobal Agentic Markets (Dec 3–6, 2026).
+Working capital for AI agents, secured by their ENS names. Built for ETHGlobal Agentic Markets (Dec 3–6, 2026) by Furqaan, Chanchal and Apurva.
 
-Namelien lends HBAR or USDC to agents and is repaid from what their customers pay them over x402. While a loan is open, the borrower's ENS name points its payments to an account Namelien controls; at repayment the borrower gets its name back.
+An agent that sells over x402 borrows HBAR against what its customers pay it. While the loan is open, the agent's ENS name sends those payments to a repayment account that Namelien controls. Namelien keeps a share of each payment until the loan is repaid, then gives the name back.
 
-**Read first:** [docs/NAMELIEN.md](docs/NAMELIEN.md) for the TL;DR, prizes, architecture, build plan and demo script.
+Plan, prizes and demo script: [docs/NAMELIEN.md](docs/NAMELIEN.md).
 
-**Underwriting implementation:** [agents/README.md](agents/README.md) covers Chanchal's Agent Kit service, risk policy, approval API, HCS audit trail, offline demo and the ENS/x402 adapter contract for team integration. Run `yarn agents:install`, then `yarn agents:test` and `yarn agents:demo`. The dashboard and the live ENS lock remain separate team integration work.
+## How Namelien works
 
-**Money side:** [docs/MONEY.md](docs/MONEY.md) covers Furqaan's lending accounts and testnet setup, pay-by-name x402 routing, the borrower evidence adapter, the repayment sweep and loan economics. Run `yarn agents:sweep` next to the underwriting API.
+```text
+customer agent ── resolves bob.namelien.eth (Sepolia) ── pays the x402 price in HBAR ──▶ repayment account
+                                                                                            │ sweep, every 30 s
+bob.namelien.eth ── asks for a loan ──▶ underwriting service                                ├──▶ lender: 50% until repaid
+                                          │ reads: borrower adapter (ENS lock + receipts)   └──▶ bob: the rest
+                                          │ decides: underwriter + risk reviewer + policy caps
+                                          ├──▶ lender account sends the loan
+                                          └──▶ every event to HCS ──▶ anyone rebuilds the book: yarn agents:book
+```
 
-Team: Furqaan, Chanchal, Apurva.
+1. **Name and lock** (ENS, Apurva). Each borrower gets `<agent>.namelien.eth` on Sepolia (ENSv2), with its own resolver. Its Hedera address record (ENSIP-11, coin type `2147483944`) names the repayment account. ENSv2 roles let Namelien change that record and stop the borrower from changing it. See [ens/README.md](ens/README.md).
+2. **Paying by name** (x402, Furqaan). A file's price can be paid to a name. The resource server reads the name's payment account on every request. The buyer resolves the name itself and refuses to sign a payment to any other account. Our self-hosted facilitator pays the Hedera fee.
+3. **Deciding** (agents, Chanchal). See [How the agent decides](#how-the-agent-decides).
+4. **Lending and repayment** (Furqaan). The lender account sends the loan. A sweeper keeps 50% of each payment that reaches the repayment account, up to what is owed, and forwards the rest to the borrower. It then reports the share, and the service checks it on the mirror node and marks the loan repaid. See [docs/MONEY.md](docs/MONEY.md).
+5. **Audit** (HCS). Every decision, disbursement and repayment goes to an HCS topic that only the lender's key can write. `yarn agents:book` rebuilds the loan book from that topic alone and checks each transfer against the mirror node.
+
+**What borrowers trust us with:** between sweeps, the repayment account and the money in it are Namelien's. A borrower can still give customers its raw account; the lock only covers customers who pay by name, as our buyer and in-app flow do.
+
+### How the agent decides
+
+1. **Evidence.** The borrower adapter returns the name's accounts and lock status, read on Sepolia, plus x402 receipts from the last 7 days. The receipts are transfers into the borrower's accounts that our facilitator paid the fee for, found on the mirror node. The underwriting service re-verifies every receipt on the mirror node, and adds the borrower's debt and the pool's cash.
+2. **Hard ceiling, in code.** A borrower can owe at most 2× its verified revenue, 1 HBAR in all, and the pool at most 5 HBAR, keeping 1 HBAR in reserve. An unlocked name, stale evidence, no verified revenue or a request above the ceiling is denied before any model runs.
+3. **Two models.** The underwriter model reads the evidence through a read-only Hedera Agent Kit tool and proposes an amount no larger than the request or the ceiling, with its reasoning. An independent risk model can veto. Neither can sign or move money.
+4. **Checks before money moves.** Loans above 0.1 HBAR wait for a human approval. Code rechecks the lock, debt, cash and expiry, logs the decision to HCS, then sends the loan with a fixed transaction ID so a retry can never pay twice.
+
+Full policy and API: [agents/README.md](agents/README.md).
+
+### Services
+
+| Service | Port | Start |
+| --- | --- | --- |
+| Marketplace and x402 resource server (Next.js) | 3000 | `yarn next:dev` |
+| x402 facilitator, MinIO | 4020, 9000 | `yarn infra:up` |
+| Underwriting API | 4030 | `yarn agents:dev` |
+| Borrower adapter (ENS lock and receipts) | 4031 | `npm --prefix ens run adapter` |
+| Sweeper | none | `yarn agents:sweep` |
+
+## Setup (Hedera testnet and Sepolia)
+
+You need Node 22 (`.nvmrc`), Yarn, Docker, and a funded Hedera testnet account ([portal.hedera.com](https://portal.hedera.com)).
+
+```sh
+# 1. Install
+yarn install && yarn agents:install && npm --prefix ens ci
+
+# 2. Create the lender, repayment, borrower, customer and facilitator accounts and the HCS topic.
+#    This writes agents/data/testnet.env, with one section per .env file (all keys: testnet-accounts.json).
+SETUP_OPERATOR_ID=0.0.x SETUP_OPERATOR_KEY=... yarn agents:setup-testnet
+cp .env.example .env && cp packages/nextjs/.env.example packages/nextjs/.env
+cp agents/.env.example agents/.env && cp ens/.env.example ens/.env
+#    Paste each section of testnet.env into its file. Then set OPENAI_API_KEY in agents/.env and
+#    NEXT_PUBLIC_WALLET_CONNECT_PROJECT_ID in packages/nextjs/.env.
+
+# 3. Issue the borrower's name with the accounts printed in testnet.env, and lock it before any
+#    loan request (needs the namelien.eth owner key; see ens/README.md).
+
+# 4. Start everything, one terminal each
+yarn infra:up
+npm --prefix ens run adapter
+yarn agents:dev
+yarn agents:sweep
+yarn next:dev
+```
+
+A dedicated Sepolia RPC in `ENS_RPC_URL` (packages/nextjs/.env) makes name lookups reliable. Keep the public one in the adapter's `SEPOLIA_RPC_URL` unless your plan allows wide `eth_getLogs` ranges: free tiers usually don't, and the lock check scans the resolver's logs. `FileRegistry` is already deployed on testnet ([deployedContracts.ts](packages/nextjs/contracts/deployedContracts.ts)); to deploy your own, see [Deploy and verify `FileRegistry`](#deploy-and-verify-fileregistry).
+
+### Demo run
+
+```sh
+# The borrower lists a file that customers pay to its name
+SELLER_ACCOUNT_ID=<bob> SELLER_PRIVATE_KEY=... FILE=./brief.md PRICE_HBAR=0.1 PAY_TO=bob.namelien.eth \
+  yarn namelien:list-file
+# A customer pays by name (repeat to build revenue)
+RESOURCE_URL=http://localhost:3000/api/files/<fileId>/download PAY_TO_NAME=bob.namelien.eth \
+  BUYER_ACCOUNT_ID=... BUYER_PRIVATE_KEY=... yarn x402:buy
+# The borrower asks for a loan
+curl http://127.0.0.1:4030/loans -H "Authorization: Bearer $NAMELIEN_API_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"requestId":"loan-001","borrowerName":"bob.namelien.eth","amountTinybar":"10000000"}'
+# Keep buying: the sweeper repays the loan. Then audit it from HCS alone:
+yarn agents:book
+```
+
+## Loan economics (one loan, default policy)
+
+An example with the defaults: the borrower sells a file for 0.1 HBAR per download, and one customer download is verified before the loan.
+
+| Step | Amount |
+| --- | --- |
+| Verified revenue, last 7 days | 0.1 HBAR |
+| Credit limit: `min(2 × revenue, 1 HBAR) / 1.05` | 0.19047619 HBAR |
+| Principal (at the 0.1 HBAR human-approval threshold, so it executes automatically) | 0.1 HBAR |
+| Fee, 5% | 0.005 HBAR |
+| Owed | 0.105 HBAR |
+| Sweeps at 50% if each download is swept on its own | lender ≈ 0.05, ≈ 0.05, then the remaining ≈ 0.005. Repaid after 3 downloads |
+| Borrower receives from those 3 downloads | ≈ 0.195 HBAR (0.3 paid − 0.105 owed − the sweeps' own fees) |
+
+Namelien's revenue is the 0.005 HBAR fee. Its costs per loan:
+- at least 4 HCS messages at $0.0008 each: decision, disbursement intent, disbursed, plus one per credited sweep. More if an event is split into chunks.
+- one loan transfer.
+- two model calls (the underwriter and the reviewer).
+- data reads (mirror node and Sepolia RPC), which are free.
+
+The sweep's own fee is paid out of the incoming payments. At these sizes the loan does not cover its own audit trail. That is deliberate: amounts stay tiny for a demo. Break-even principal ≈ `cost per loan / (5% × HBAR price)`. **Still to do:** replace this example with one real testnet loan, with its HashScan links, the measured fees and the model cost.
 
 ---
 
