@@ -56,6 +56,7 @@ Code: [sweep.ts](../agents/src/sweep.ts) (rules, tested), [sweeper.ts](../agents
 - **Holds:** an account is left alone while any of its loans is `disbursing` or `execution_unknown`, while it is shared by more than one borrower name, or if its accounts overlap with the lender's.
 - **No double payments:** the sweep is saved with a fixed transaction ID before it is broadcast. If the outcome is unknown, that account is blocked until the mirror node resolves it. The sweep is never resent: Hedera rejects a transaction more than 180 seconds after its valid start, so a sweep the mirror still hasn't seen after 10 minutes is marked failed and planned again.
 - **Reporting:** `422` (mirror lag) or `5xx` means it reports again on the next pass, and that account isn't swept again until the report is accepted. Any other refusal is marked `rejected`, logged, and left for a person to resolve.
+- **Balances:** read from the mirror node, because consensus nodes no longer answer `AccountBalanceQuery` (SDK 2.91 rejects it outright). The mirror lags by a few seconds, so a balance older than the account's last sweep is skipped until the mirror catches up.
 - **Keys:** the sweeper holds only the repayment key. It reads loans with the API token and never touches the lender key or the facilitator key.
 
 ## Run it on testnet

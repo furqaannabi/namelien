@@ -1,6 +1,5 @@
 import { resolve } from "node:path";
 import {
-  AccountBalanceQuery,
   AccountId,
   Client,
   PrecheckStatusError,
@@ -10,6 +9,7 @@ import {
 } from "@hiero-ledger/sdk";
 import { account, object, transactionId } from "./domain.ts";
 import { type Loan } from "./book.ts";
+import { MirrorNode } from "./revenue.ts";
 import {
   SWEEP_POLICY,
   Sweeper,
@@ -88,12 +88,24 @@ const sweeper = new Sweeper(
       if (!Array.isArray(loans)) throw new Error("Invalid loan list");
       return loans as Loan[];
     },
-    balance: async (accountId) =>
-      (
-        await new AccountBalanceQuery().setAccountId(accountId).execute(client)
-      ).hbars
-        .toTinybars()
-        .toString(),
+    // Consensus nodes no longer serve balance queries, so read the mirror.
+    balance: async (accountId) => {
+      const data = await new MirrorNode(mirror.toString()).get(
+        `/api/v1/accounts/${account(accountId)}?transactions=false`,
+      );
+      const balance = object(data.balance);
+      if (!Number.isSafeInteger(balance.balance) || Number(balance.balance) < 0)
+        throw new Error("Mirror node returned an invalid balance");
+      if (
+        typeof balance.timestamp !== "string" ||
+        !/^\d+\.\d{1,9}$/.test(balance.timestamp)
+      )
+        throw new Error("Mirror node returned an invalid balance timestamp");
+      return {
+        tinybar: String(balance.balance),
+        asOf: Math.floor(Number(balance.timestamp) * 1000),
+      };
+    },
     prepareTransactionId: (payer) =>
       TransactionId.generate(AccountId.fromString(payer)).toString(),
     transfer: async (sweep: Sweep) => {

@@ -177,6 +177,7 @@ async function harness() {
     lookup: "missing" as "success" | "failed" | "missing",
     logs: [] as string[],
     ids: 0,
+    mirrorLagMs: 0,
   };
   const settle = (sweep: Sweep) => {
     executed.set(sweep.transactionId, sweep);
@@ -197,7 +198,10 @@ async function harness() {
     now: () => f.state.now,
     log: (line) => void io.logs.push(line),
     loans: async () => f.service.list().loans,
-    balance: async (id) => String(ledger.get(id) ?? 0n),
+    balance: async (id) => ({
+      tinybar: String(ledger.get(id) ?? 0n),
+      asOf: f.state.now - io.mirrorLagMs,
+    }),
     prepareTransactionId: (payer) =>
       `${payer}-1796370100-${String(++io.ids).padStart(9, "0")}`,
     transfer: async (sweep) => {
@@ -331,4 +335,21 @@ test("sweep state survives restarts and only one sweeper may own it", async (t) 
   await reopened.start();
   t.after(() => reopened.close());
   assert.equal(reopened.state.sweeps.x.status, "pending");
+});
+
+test("does not plan from a mirror balance taken before the last sweep settled", async (t) => {
+  const h = await harness();
+  t.after(h.f.cleanup);
+  await h.f.service.submit(h.f.request);
+  h.ledger.set(REPAYMENT, reserve + 20_000_000n);
+  const [first] = await h.sweeper.tick();
+  assert.equal(first.lenderTinybar, "10000000");
+  h.ledger.set(REPAYMENT, reserve + 20_000_000n);
+  h.f.state.now += 30_000;
+  h.io.mirrorLagMs = 30_001;
+  assert.deepEqual(await h.sweeper.tick(), []);
+  assert.ok(h.io.logs.some((line) => /waiting for the mirror/.test(line)));
+  h.io.mirrorLagMs = 2_000;
+  const [second] = await h.sweeper.tick();
+  assert.equal(second.lenderTinybar, "500000");
 });

@@ -62,6 +62,8 @@ export type Sweep = SweepPlan & {
   transactionId: string;
   status: SweepStatus;
   createdAt: string;
+  // By this time the outcome had reached consensus.
+  resolvedAt?: string;
   error?: string;
 };
 
@@ -178,7 +180,8 @@ export function sweepTransfer(
 export type SweepDeps = {
   lenderAccountId: string;
   loans(): Promise<Loan[]>;
-  balance(accountId: string): Promise<string>;
+  // Mirror balance and the consensus time (ms) it reflects; it lags by seconds.
+  balance(accountId: string): Promise<{ tinybar: string; asOf: number }>;
   prepareTransactionId(payerAccountId: string): string;
   // Resolves on a consensus outcome; throws when the outcome is unknown.
   transfer(sweep: Sweep): Promise<"success" | "failed">;
@@ -244,17 +247,31 @@ export class Sweeper {
       }
       if (busy.has(target.repaymentAccountId)) continue;
       try {
-        const plan = planSweep(
-          target,
-          await this.deps.balance(target.repaymentAccountId),
-          this.policy,
-        );
+        const balance = await this.deps.balance(target.repaymentAccountId);
+        if (balance.asOf < this.lastResolved(target.repaymentAccountId)) {
+          this.log(
+            `${target.borrowerName}: waiting for the mirror to show the last sweep`,
+          );
+          continue;
+        }
+        const plan = planSweep(target, balance.tinybar, this.policy);
         if (plan) created.push(await this.execute(plan));
       } catch (error) {
         this.log(`${target.borrowerName}: ${message(error)}`);
       }
     }
     return created;
+  }
+
+  // A balance older than the last sweep's outcome would count money already moved.
+  private lastResolved(repaymentAccountId: string): number {
+    return Math.max(
+      0,
+      ...Object.values(this.store.state.sweeps)
+        .filter((sweep) => sweep.repaymentAccountId === repaymentAccountId)
+        .map((sweep) => Date.parse(sweep.resolvedAt ?? ""))
+        .filter(Number.isFinite),
+    );
   }
 
   private async execute(plan: SweepPlan): Promise<Sweep> {
@@ -273,6 +290,7 @@ export class Sweeper {
         (await this.deps.transfer(structuredClone(sweep))) === "success"
           ? "settled"
           : "failed";
+      sweep.resolvedAt = new Date(this.now()).toISOString();
     } catch (error) {
       this.log(`${sweep.transactionId}: outcome unknown, ${message(error)}`);
       return structuredClone(sweep);
@@ -294,6 +312,7 @@ export class Sweeper {
         sweep.status = "failed";
         sweep.error = "Never reached consensus";
       } else sweep.status = seen === "success" ? "settled" : "failed";
+      sweep.resolvedAt = new Date(this.now()).toISOString();
       await this.store.save();
     }
     if (sweep.status === "settled" && sweep.loanId) await this.credit(sweep);
