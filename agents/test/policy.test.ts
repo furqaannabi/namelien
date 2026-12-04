@@ -1,14 +1,44 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { creditLimit, loanFee, parseBorrower, parseRequest, POLICY, riskReasons, transactionId, type CreditContext } from "../src/domain.ts";
+import {
+  creditLimit,
+  loanFee,
+  parseBorrower,
+  parseRequest,
+  POLICY,
+  riskReasons,
+  transactionId,
+  type CreditContext,
+} from "../src/domain.ts";
 
 export const now = Date.parse("2026-12-04T08:00:00Z");
 export function context(): CreditContext {
   return {
-    request: { requestId: "request-123", borrowerName: "bob.namelien.eth", amountTinybar: "10000000" },
-    borrower: { name: "bob.namelien.eth", accountId: "0.0.100", repaymentAccountId: "0.0.200", paymentLocked: true, lockReference: "sepolia:0xabc", observedAt: new Date(now).toISOString(), receipts: [] },
-    revenue: { observedAt: new Date(now).toISOString(), windowStart: new Date(now - POLICY.revenueWindowSeconds * 1000).toISOString(), totalTinybar: "20000000", transactionIds: ["0.0.300-1796370000-000000001"] },
-    poolBalanceTinybar: "1000000000", borrowerDebtTinybar: "0", poolDebtTinybar: "0",
+    request: {
+      requestId: "request-123",
+      borrowerName: "bob.namelien.eth",
+      amountTinybar: "10000000",
+    },
+    borrower: {
+      name: "bob.namelien.eth",
+      accountId: "0.0.100",
+      repaymentAccountId: "0.0.200",
+      paymentLocked: true,
+      lockReference: "sepolia:0xabc",
+      observedAt: new Date(now).toISOString(),
+      receipts: [],
+    },
+    revenue: {
+      observedAt: new Date(now).toISOString(),
+      windowStart: new Date(
+        now - POLICY.revenueWindowSeconds * 1000,
+      ).toISOString(),
+      totalTinybar: "20000000",
+      transactionIds: ["0.0.300-1796370000-000000001"],
+    },
+    poolBalanceTinybar: "1000000000",
+    borrowerDebtTinybar: "0",
+    poolDebtTinybar: "0",
   };
 }
 
@@ -52,16 +82,38 @@ test("rejects invented amounts, future evidence and a missing payment history", 
 
 test("request boundary rejects floats, negative, noncanonical and oversized amounts", () => {
   for (const value of [1, "1.5", "-1", "01", "1e8", "0", "1".repeat(21)]) {
-    assert.throws(() => parseRequest({ ...context().request, amountTinybar: value }));
+    assert.throws(() =>
+      parseRequest({ ...context().request, amountTinybar: value }),
+    );
   }
   assert.deepEqual(parseRequest(context().request), context().request);
-  assert.throws(() => parseRequest({ ...context().request, borrowerName: "Bob.eth" }));
-  assert.throws(() => parseRequest({ ...context().request, requestId: "__proto__" }));
+  assert.throws(() =>
+    parseRequest({ ...context().request, borrowerName: "Bob.eth" }),
+  );
+  assert.throws(() =>
+    parseRequest({ ...context().request, requestId: "__proto__" }),
+  );
 });
 
 test("normalizes SDK transaction IDs and validates adapter identity", () => {
-  assert.equal(transactionId("0.0.300@1796370000.1"), "0.0.300-1796370000-100000000");
-  assert.equal(transactionId("0.0.300-1796370000-000000001"), "0.0.300-1796370000-000000001");
-  assert.throws(() => parseBorrower({ ...context().borrower, name: "mallory.eth" }, "bob.namelien.eth"));
-  assert.throws(() => parseBorrower({ ...context().borrower, accountId: "0x123" }, "bob.namelien.eth"));
+  assert.equal(
+    transactionId("0.0.300@1796370000.1"),
+    "0.0.300-1796370000-100000000",
+  );
+  assert.equal(
+    transactionId("0.0.300-1796370000-000000001"),
+    "0.0.300-1796370000-000000001",
+  );
+  assert.throws(() =>
+    parseBorrower(
+      { ...context().borrower, name: "mallory.eth" },
+      "bob.namelien.eth",
+    ),
+  );
+  assert.throws(() =>
+    parseBorrower(
+      { ...context().borrower, accountId: "0x123" },
+      "bob.namelien.eth",
+    ),
+  );
 });
