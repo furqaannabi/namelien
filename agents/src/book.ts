@@ -1,5 +1,6 @@
 import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
+import type { LanguageModelUsage } from "ai";
 import {
   amount,
   object,
@@ -34,6 +35,11 @@ export type Loan = {
   humanApprovedAt?: string;
   transactionId?: string;
   disbursementStartedAt?: string;
+  modelUsage?: {
+    modelId?: string;
+    underwriter: LanguageModelUsage;
+    reviewer?: LanguageModelUsage;
+  };
 };
 export type AuditReference = { transactionId: string; sequenceNumber: string };
 export type AuditEvent = {

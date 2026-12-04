@@ -15,6 +15,7 @@
     "agents:test": "npm --prefix agents test",
     "agents:check-types": "npm --prefix agents run check-types",
     "agents:demo": "npm --prefix agents run demo",
+    "agents:check-model": "npm --prefix agents run check:model",
     "ens:install": "npm --prefix ens ci",
     "ens:test": "npm --prefix ens test",
     "ens:check-types": "npm --prefix ens run check-types",

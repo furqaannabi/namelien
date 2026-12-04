@@ -2,7 +2,13 @@ import { AgentMode, type Plugin } from "@hashgraph/hedera-agent-kit";
 import { HederaAIToolkit } from "@hashgraph/hedera-agent-kit-ai-sdk";
 import { Client } from "@hiero-ledger/sdk";
 import { openai } from "@ai-sdk/openai";
-import { generateText, Output, stepCountIs, type LanguageModel } from "ai";
+import {
+  generateText,
+  Output,
+  stepCountIs,
+  type LanguageModel,
+  type LanguageModelUsage,
+} from "ai";
 import { z } from "zod";
 import { creditLimit, POLICY, type CreditContext } from "./domain.ts";
 import { type Proposal } from "./service.ts";
@@ -56,12 +62,12 @@ export function createAgents(
 ) {
   // This client has no operator key; models receive only a read-only evidence tool.
   const client = Client.forTestnet();
-  async function decide<T>(
+  async function decide<T extends object>(
     context: CreditContext,
     schema: z.ZodType<T>,
     system: string,
     proposal?: Proposal,
-  ): Promise<T> {
+  ): Promise<T & { usage: LanguageModelUsage; modelId: string }> {
     const result = await generateText({
       model,
       system,
@@ -77,9 +83,14 @@ export function createAgents(
       stopWhen: stepCountIs(2),
       output: Output.object({ schema }),
       maxRetries: 0,
+      maxOutputTokens: 1024,
       abortSignal: AbortSignal.timeout(45000),
     });
-    return schema.parse(result.output);
+    return {
+      ...schema.parse(result.output),
+      usage: result.totalUsage,
+      modelId: typeof model === "string" ? model : model.modelId,
+    };
   }
   return {
     underwrite: (context: CreditContext) =>

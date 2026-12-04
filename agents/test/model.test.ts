@@ -59,7 +59,15 @@ test("underwriting and independent risk review consume tool evidence and validat
   const model = modelFor(proposal);
   const agents = createAgents(model);
   t.after(agents.close);
-  assert.deepEqual(await agents.underwrite(loan.context), proposal);
+  const {
+    usage: actualUsage,
+    modelId,
+    ...actualProposal
+  } = await agents.underwrite(loan.context);
+  assert.deepEqual(actualProposal, proposal);
+  assert.equal(actualUsage.inputTokens, 20);
+  assert.equal(actualUsage.outputTokens, 20);
+  assert.equal(typeof modelId, "string");
   assert.equal(model.doGenerateCalls.length, 2);
   assert.match(JSON.stringify(model.doGenerateCalls[1].prompt), /40000000/);
   const riskModel = modelFor({

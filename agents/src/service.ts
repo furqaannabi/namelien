@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import type { LanguageModelUsage } from "ai";
 import {
   amount,
   creditLimit,
@@ -27,8 +28,15 @@ export type Proposal = {
   approve: boolean;
   amountTinybar: string;
   reasoning: string;
+  usage?: LanguageModelUsage;
+  modelId?: string;
 };
-export type RiskReview = { veto: boolean; reasoning: string };
+export type RiskReview = {
+  veto: boolean;
+  reasoning: string;
+  usage?: LanguageModelUsage;
+  modelId?: string;
+};
 export type Dependencies = {
   lenderAccountId: string;
   borrower(name: string): Promise<unknown>;
@@ -230,6 +238,13 @@ export class UnderwritingService {
         reasoning,
         decisionHash,
         context,
+        modelUsage: proposal.usage
+          ? {
+              modelId: proposal.modelId,
+              underwriter: proposal.usage,
+              reviewer: review.usage,
+            }
+          : undefined,
       };
       this.book.state.loans[loan.id] = loan;
       this.event(loan, "decision", {
