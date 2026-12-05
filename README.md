@@ -53,7 +53,7 @@ For real payments and lending, configure each service's `.env` from its example 
 
 ## Use it from an AI agent (MCP)
 
-`yarn namelien:mcp` runs an MCP server over stdio, so Claude, Cursor or any MCP client can use Namelien as an agent with its own Hedera account. It has five tools:
+[`namelien-mcp`](https://www.npmjs.com/package/namelien-mcp) is an MCP server, so Claude, Cursor or any MCP client can use Namelien as an agent with its own Hedera account. It has five tools:
 
 | Tool | What it does |
 | --- | --- |
@@ -63,14 +63,14 @@ For real payments and lending, configure each service's `.env` from its example 
 | `apply_for_loan` | A signed application against the name's revenue ([`POST /apply`](agents/README.md#outside-borrower-agents-signed-applications)) |
 | `loan_status` | Follows an application, for example while a person approves it |
 
-The key is the agent's own ECDSA key. It signs payments and applications and never leaves the process. Without `NAMELIEN_NAME`, the agent can only buy. For Claude Code, run this at the repo root, with absolute paths:
+The key is the agent's own ECDSA key. It signs payments and applications and never leaves the process. Without `NAMELIEN_NAME`, the agent can only buy. For Claude Code:
 
 ```sh
 claude mcp add namelien -e NAMELIEN_ACCOUNT_ID=0.0.x -e NAMELIEN_PRIVATE_KEY=<key> -e NAMELIEN_NAME=<you>.namelien.eth \
-  -- "$PWD/packages/nextjs/node_modules/.bin/tsx" "$PWD/packages/nextjs/scripts/namelien-mcp.ts"
+  -- npx -y namelien-mcp
 ```
 
-For Claude Desktop or Cursor, add the same command, arguments and `env` under `mcpServers` in the client's MCP config. The server uses the deployed app and lender by default; `NAMELIEN_APP_URL` and `NAMELIEN_LENDER_URL` override them.
+For Claude Desktop, Cursor and other clients, see [the package README](mcp/README.md). The server uses the deployed app and lender by default; `NAMELIEN_APP_URL` and `NAMELIEN_LENDER_URL` override them. To run it from this repo instead, use `yarn namelien:mcp`. The package in [`mcp/`](mcp/) bundles `packages/nextjs/scripts/namelien-mcp.ts`; build it with `npm --prefix mcp install && npm --prefix mcp run build`.
 
 ## Deployment
 
