@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoanApplication } from "../_components/LoanApplication";
 import { ApproveForm } from "./ApproveForm";
 import {
   HUMAN_APPROVAL_ABOVE_TINYBAR,
@@ -10,6 +11,7 @@ import {
   label,
   latestAudit,
   loanHistory,
+  owedTinybar,
   statusLabel,
 } from "~~/services/namelien/dashboard";
 import { getLoans } from "~~/services/namelien/dashboardData";
@@ -62,7 +64,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     {new Date(loan.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} unless
                     approved
                   </p>
-                  {loan.reasoning && <p className="mt-2 mb-0 text-[15px] max-w-[640px]">{loan.reasoning}</p>}
+                  <LoanApplication loan={loan} />
                 </div>
                 <ApproveForm loanId={loan.id} decisionHash={loan.decisionHash} />
               </div>
@@ -106,9 +108,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     </span>
                     <span className={MUTED.has(loan.status) ? "text-[#6B6B6B]" : ""}>{statusLabel(loan.status)}</span>
                     <span className="text-[#6B6B6B]">
-                      {loan.status === "disbursed"
-                        ? `Owes ${formatHbar(loan.outstandingTinybar)} with fee`
-                        : loan.reasoning.split(/(?<=\.)\s/)[0]}
+                      Owes {formatHbar(owedTinybar([loan], undefined, now))} HBAR with fee
                     </span>
                     {audit?.hcs ? (
                       <a
@@ -122,6 +122,9 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     ) : (
                       <span className="font-mono text-[13px] text-[#6B6B6B] sm:text-right">Not on HCS yet</span>
                     )}
+                    <div className="col-span-full">
+                      <LoanApplication loan={loan} />
+                    </div>
                   </li>
                 );
               })}
