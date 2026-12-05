@@ -18,6 +18,13 @@ import {
   type Revenue,
 } from "./domain.ts";
 import {
+  type AccountKey,
+  type Application,
+  APPLICATION_POLICY,
+  parseApplication,
+  verifyApplication,
+} from "./apply.ts";
+import {
   type AuditEvent,
   type AuditReference,
   type Loan,
@@ -48,6 +55,8 @@ export type Dependencies = {
   transfer(loan: Loan, transactionId: string): Promise<void>;
   verifyPayment(receipt: PaymentReceipt, after: string): Promise<boolean>;
   audit(event: AuditEvent): Promise<AuditReference>;
+  // The borrower account's current key; enables POST /apply.
+  accountKey?(accountId: string): Promise<AccountKey>;
   now?: () => number;
 };
 
@@ -98,9 +107,24 @@ export class UnderwritingService {
       await this.book.save();
     }
   }
+  // A public application must be signed by the account the loan goes to.
+  private async authorize(
+    application: Application,
+    accountId: string,
+  ): Promise<void> {
+    if (!this.deps.accountKey)
+      throw new ServiceError(404, "Applications are not enabled");
+    const key = await this.deps.accountKey(accountId);
+    if (!verifyApplication(application, key))
+      throw new ServiceError(
+        401,
+        `The signature is not from ${accountId}, the account this name borrows to`,
+      );
+  }
   private async context(
     request: LoanRequest,
     excludeId?: string,
+    application?: Application,
   ): Promise<CreditContext> {
     const borrower = parseBorrower(
       await this.deps.borrower(request.borrowerName),
@@ -116,6 +140,8 @@ export class UnderwritingService {
         "Borrower, repayment and lender accounts must be distinct",
       );
     }
+    // Checked before revenue, the models or HCS, so a stranger costs nothing.
+    if (application) await this.authorize(application, borrower.accountId);
     const revenue = await this.deps.revenue(borrower, this.now());
     const lastTransfer = this.book.state.events
       .filter((event) => event.type === "disbursement_intent")
@@ -153,10 +179,28 @@ export class UnderwritingService {
   }
 
   submit(value: unknown): Promise<Loan> {
-    const request = parseRequest(value);
+    return this.decide(parseRequest(value));
+  }
+
+  // POST /apply: no API token, a signature instead. Sending the same request
+  // again, signed afresh, returns its current state (and runs an approved loan).
+  async apply(value: unknown): Promise<Loan> {
+    const application = parseApplication(value, this.now());
+    return this.decide(application.request, application);
+  }
+
+  private decide(
+    request: LoanRequest,
+    application?: Application,
+  ): Promise<Loan> {
     return this.serialized(async () => {
       if (Object.hasOwn(this.book.state.loans, request.requestId)) {
         const existing = this.get(request.requestId);
+        if (application)
+          await this.authorize(
+            application,
+            existing.context.borrower.accountId,
+          );
         if (JSON.stringify(existing.request) !== JSON.stringify(request))
           throw new ServiceError(
             409,
@@ -166,7 +210,21 @@ export class UnderwritingService {
         if (existing.status === "approved") await this.execute(existing);
         return structuredClone(existing);
       }
-      const context = await this.context(request);
+      if (application) {
+        const since = this.now() - APPLICATION_POLICY.cooldownSeconds * 1000;
+        if (
+          Object.values(this.book.state.loans).some(
+            (loan) =>
+              loan.request.borrowerName === request.borrowerName &&
+              Date.parse(loan.createdAt) > since,
+          )
+        )
+          throw new ServiceError(
+            429,
+            `One new application per name every ${APPLICATION_POLICY.cooldownSeconds} seconds`,
+          );
+      }
+      const context = await this.context(request, undefined, application);
       let reasons = riskReasons(context, request.amountTinybar, this.now());
       let proposal: Proposal = {
         approve: false,
@@ -240,6 +298,10 @@ export class UnderwritingService {
               reviewer: review.usage,
             }
           : undefined,
+        application: application && {
+          expiresAt: application.expiresAt,
+          signature: application.signature,
+        },
       };
       this.book.state.loans[loan.id] = loan;
       this.event(loan, "decision", {
@@ -256,6 +318,11 @@ export class UnderwritingService {
           .update(JSON.stringify(context.revenue))
           .digest("hex"),
         reasoning: reasoning.slice(0, 500),
+        // Anyone can check on HCS that the borrower's own key asked for this loan.
+        ...(application && {
+          applicationExpiresAt: application.expiresAt,
+          applicationSignature: application.signature,
+        }),
       });
       await this.book.save();
       await this.flushAudit();

@@ -7,6 +7,8 @@ import { timingSafeEqual } from "node:crypto";
 import { amount, object, ServiceError, text } from "./domain.ts";
 import { type UnderwritingService } from "./service.ts";
 
+export const APPLICATIONS_PER_MINUTE = 30;
+
 function authorized(req: IncomingMessage, token: string): boolean {
   const actual = Buffer.from(req.headers.authorization ?? "");
   const expected = Buffer.from(`Bearer ${token}`);
@@ -52,11 +54,24 @@ export function createApi(
     throw new Error(
       "Use different API and approval tokens, each at least 32 characters",
     );
+  // POST /apply is public: cap it for everyone at once, before any signature
+  // check, adapter read or mirror lookup.
+  const applications = { windowStart: 0, count: 0 };
   const server = createServer(async (req, res) => {
     try {
       const path = new URL(req.url ?? "/", "http://localhost").pathname;
       if (req.method === "GET" && path === "/health")
         return send(res, 200, { status: "ok", network: "hedera:testnet" });
+      if (req.method === "POST" && path === "/apply") {
+        const now = Date.now();
+        if (now - applications.windowStart >= 60_000)
+          Object.assign(applications, { windowStart: now, count: 0 });
+        if (++applications.count > APPLICATIONS_PER_MINUTE)
+          return send(res, 429, {
+            error: "Too many applications; try again in a minute",
+          });
+        return send(res, 200, await service.apply(await body(req)));
+      }
       const match =
         /^\/loans\/([a-zA-Z0-9][a-zA-Z0-9_-]{7,79})(?:\/(approve|execute|reconcile|repayments))?$/.exec(
           path,

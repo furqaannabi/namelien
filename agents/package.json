@@ -10,6 +10,7 @@
     "sweep": "tsx --env-file=.env src/sweeper.ts",
     "book": "tsx --env-file-if-exists=.env scripts/book.ts",
     "demo": "tsx scripts/demo.ts",
+    "borrow": "tsx scripts/borrow.ts",
     "check:model": "tsx --env-file=.env scripts/check-model.ts",
     "setup:testnet": "tsx scripts/setup-testnet.ts"
   },

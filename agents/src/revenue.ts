@@ -9,6 +9,7 @@ import {
   type Revenue,
   type PaymentReceipt,
 } from "./domain.ts";
+import { type AccountKey, parseAccountKey } from "./apply.ts";
 
 type Fetch = typeof globalThis.fetch;
 
@@ -86,6 +87,14 @@ export class MirrorNode {
         `Mirror node unavailable (${response.status})`,
       );
     return object(await response.json());
+  }
+
+  // The account's current key, for signed applications (src/apply.ts).
+  async accountKey(accountId: string): Promise<AccountKey> {
+    const data = await this.get(
+      `/api/v1/accounts/${encodeURIComponent(account(accountId))}`,
+    );
+    return parseAccountKey(data.key);
   }
 
   async balance(

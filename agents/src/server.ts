@@ -61,6 +61,7 @@ const service = new UnderwritingService(book, {
   transfer: executor.transfer,
   audit: executor.audit,
   verifyPayment: (receipt, after) => mirror.payment(receipt, after),
+  accountKey: (accountId) => mirror.accountKey(accountId),
 });
 const server = createApi(service, apiToken, approvalToken);
 const port = Number(process.env.NAMELIEN_PORT ?? "4030");
