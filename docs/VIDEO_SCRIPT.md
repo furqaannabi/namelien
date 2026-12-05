@@ -1,17 +1,17 @@
-# Demo video script (3:40)
+# Demo video script (3:10)
 
-ETHGlobal accepts 2 to 4 minutes. Aim for 3:40 so there's room to spare.
+ETHGlobal accepts 2 to 4 minutes. Aim for 3:10 so there's room to spare.
 
 **Recording rules:**
 - Narrate in your own voice; no AI voiceover.
 - Don't speed footage up. Cut the waits instead (the models, the sweep, the release).
 - Record at 1080p.
 
-This script assumes the Bloxchain vault from [BLOXCHAIN.md](BLOXCHAIN.md) is built. In scene 7, use its real commands.
+This recording covers Hedera and ENS. Bloxchain is [deferred](BLOXCHAIN_STATUS.md); no vault or BaseScan scene is needed.
 
 ## Before you record
 
-The video is recorded on Chanchal's machine. That machine needs Claude Code, Node 20 or later, and the Bloxchain vault scripts. It doesn't need the demo kit or any other agent's key.
+The video is recorded on Chanchal's machine. That machine needs Claude Code and Node 20 or later. It doesn't need the demo kit or the other agents' keys beyond Carol's dedicated test credentials below.
 
 - **From Furqaan, privately:** Furqaan sends these by direct message, never in the team channel or in git:
   - Carol's key, inside a ready `claude mcp add … -- npx -y namelien-mcp` command
@@ -31,8 +31,6 @@ The video is recorded on Chanchal's machine. That machine needs Claude Code, Nod
   - `/dashboard/loans`
   - `/mcp`
   - HashScan
-  - the vault on BaseScan
-- **Bloxchain:** the vault holds ETH, and Bob's address is on its allowlist.
 - **Afterwards:** run `claude mcp remove -s user namelien`, and delete the message with the key.
 
 ## Script
@@ -67,7 +65,7 @@ The video is recorded on Chanchal's machine. That machine needs Claude Code, Nod
 ### 5. Borrowing (1:35–2:30)
 **Screen:**
 1. Claude Code. Type: *"Borrow 0.15 HBAR against my name."* Claude answers that the loan needs approval. Cut the model wait.
-2. Dashboard → Loans → *Waiting for you*. Approve it with the token.
+2. Dashboard → Loans → *Waiting for you*. Show *Applied by the borrower (signed)*, then approve it with the token.
 3. Back in Claude, type: *"Check my loan."* It reports the loan as sent, with a HashScan link.
 4. Open the loan's page. Show *Why*: the hard rules, the underwriter agent and the risk agent, then its HCS link.
 5. Back to *History*: the 2 HBAR request that was declined, and the 0.1 HBAR loan the risk agent vetoed.
@@ -79,23 +77,11 @@ If the models approve less, or veto the loan, keep it and say what happened. Eit
 ### 6. Repaid, then released (2:30–2:50)
 **Screen:** refresh Bob's page. It reads "Released. Payments go to bob's own account", and *Owes* is 0. By now the sweep and the release have had about 2 minutes, during scene 5.
 
-**Say:** "Back to Bob. Carol's payment covered the rest of his loan. Our sweeper paid the lender, forwarded the remainder to Bob, and recorded the repayment on HCS. Then the keeper gave Bob his name back. Customers now pay him directly."
+**Say:** "Back to Bob. Carol's payment covered the rest of his loan. Our sweeper paid the lender, forwarded the remainder to Bob, and recorded the repayment on HCS. Then the keeper restored Bob's payment destination. Customers now pay him directly."
 
-### 7. The Bloxchain vault (2:50–3:20)
-**Screen:**
-1. The vault on BaseScan.
-2. Terminal: the agent requests 0.001 ETH for Bob (`request-loan.ts`), the risk agent approves (`approve-loan.ts`), and Bob's transfer appears on BaseScan.
-3. The same request for a stranger's address: a reverted transaction on BaseScan, `TargetNotWhitelisted`.
-
-**Say:** "The same two agents also run a lending vault on Base Sepolia, a Bloxchain governed account. The underwriting agent can only request a payout, the risk agent has to sign the approval, and the contract pays registered borrowers only. A payout to Bob: requested, approved, paid. The same payout to a stranger is rejected on-chain: TargetNotWhitelisted."
-
-### 8. Close (3:20–3:40)
+### 7. Close (2:50–3:10)
 **Screen:**
 1. The loan economics table in [MONEY.md](MONEY.md#loan-economics).
 2. Then the landing page, with namelien.vercel.app and `npx -y namelien-mcp` on screen.
 
 **Say:** "Anyone can rebuild our loan book from HCS and check every transfer. Two honest limits: customers who pay the agent's wallet directly bypass the name, and at this size each loan loses about a third of a cent, mostly to HCS logging. Namelien: working capital for AI agents, secured by their names."
-
-## Also needed for Bloxchain
-
-The Bloxchain prize asks for its **own 2–4 minute video** with the allowed and rejected payouts. Scene 7 is too short for that. Record it separately from the outline in [BLOXCHAIN.md](BLOXCHAIN.md#the-24-minute-video), and fill in Bloxchain's feedback form.

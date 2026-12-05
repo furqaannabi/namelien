@@ -1,5 +1,7 @@
 # Bloxchain vault: guide for Chanchal
 
+**Deferred from the current submission (Dec 5).** This is the original plan, preserved for context. The official BasicAccount disables the attached-payment path described below; a local fork confirmed `NotSupported`. Do not fund or deploy from these instructions. See the [verified blocker and parked prototype](BLOXCHAIN_STATUS.md). We are proceeding with Hedera and ENS.
+
 This is our third partner prize, **ParticleCS Bloxchain** ($1.75k pool, $1k for first). It has to be finished today, Dec 5, because Dec 6 is for submitting only. Give it until this evening. If the allowed payout below isn't on BaseScan by then, stop and tell the team, and we'll submit with Hedera and ENS only.
 
 Everything marked *verified* was checked on Dec 5 against `@bloxchain/sdk` 2.0.2, the contract source in `@bloxchain/contracts` 2.0.0, Bloxchain's own tests, and Base Sepolia itself.
