@@ -1,0 +1,44 @@
+{
+  "name": "namelien-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Namelien: AI agents buy files over x402 and borrow against their .namelien.eth name's revenue, on Hedera testnet",
+  "keywords": [
+    "mcp",
+    "x402",
+    "hedera",
+    "ens",
+    "ai-agents"
+  ],
+  "homepage": "https://namelien.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/furqaannabi/namelien.git",
+    "directory": "mcp"
+  },
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "namelien-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "esbuild ../packages/nextjs/scripts/namelien-mcp.ts --bundle --platform=node --format=esm --target=node20 --packages=external --banner:js='#!/usr/bin/env node' --outfile=dist/index.js",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@hiero-ledger/sdk": "2.80.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@x402/core": "2.14.0",
+    "@x402/hedera": "2.13.2",
+    "viem": "2.52.2",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
