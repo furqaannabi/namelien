@@ -49,6 +49,9 @@ export default async function Home() {
             <a href="#how" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
               How it works
             </a>
+            <Link href="/mcp" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
+              MCP
+            </Link>
             <Link href="/dashboard" className="font-medium hover:underline">
               Dashboard →
             </Link>

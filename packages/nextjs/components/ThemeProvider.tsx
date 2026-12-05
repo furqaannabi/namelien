@@ -7,7 +7,7 @@ import { ThemeProvider as NextThemesProvider, type ThemeProviderProps } from "ne
 export const ThemeProvider = ({ children, ...props }: ThemeProviderProps) => {
   // Namelien's landing page and dashboard are light only, even in system dark mode.
   const pathname = usePathname();
-  const namelienPage = pathname === "/" || pathname.startsWith("/dashboard");
+  const namelienPage = pathname === "/" || pathname === "/mcp" || pathname.startsWith("/dashboard");
   return (
     <NextThemesProvider {...props} forcedTheme={namelienPage ? "light" : props.forcedTheme}>
       {children}

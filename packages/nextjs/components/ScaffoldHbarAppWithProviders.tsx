@@ -15,7 +15,7 @@ import { wagmiConfig } from "~~/services/web3/wagmiConfig";
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {
   // Namelien's landing page and dashboard have their own header and no wallet.
   const pathname = usePathname();
-  if (pathname === "/" || pathname.startsWith("/dashboard")) return <>{children}</>;
+  if (pathname === "/" || pathname === "/mcp" || pathname.startsWith("/dashboard")) return <>{children}</>;
   return (
     <>
       <div className="flex flex-col min-h-screen">
