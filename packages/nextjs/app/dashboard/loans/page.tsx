@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LoanApplication } from "../_components/LoanApplication";
 import { ApproveForm } from "./ApproveForm";
 import { EnsName, HederaId } from "~~/components/namelien/Marks";
 import {
@@ -66,7 +67,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     {new Date(loan.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} unless
                     approved
                   </p>
-                  {loan.reasoning && <p className="mt-2 mb-0 text-[15px] max-w-[640px]">{loan.reasoning}</p>}
+                  <LoanApplication loan={loan} />
                   <Link
                     href={`/dashboard/loans/${encodeURIComponent(loan.id)}`}
                     className="inline-block mt-2 text-[15px] hover:underline"
@@ -143,6 +144,9 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     ) : (
                       <span className="font-mono text-[13px] text-nl-muted sm:text-right">Not on HCS yet</span>
                     )}
+                    <div className="col-span-full">
+                      <LoanApplication loan={loan} />
+                    </div>
                   </li>
                 );
               })}
