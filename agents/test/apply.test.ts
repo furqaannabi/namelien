@@ -67,6 +67,21 @@ test("a borrower applies with its own account key, and HCS records the signature
   );
 });
 
+test("the signed text is fixed: outside agents implement it from the README", () => {
+  // Same literal as packages/nextjs/services/namelien/agentClient.test.ts.
+  assert.equal(
+    applicationMessage(
+      {
+        requestId: "mcp-0001-test",
+        borrowerName: "alice.namelien.eth",
+        amountTinybar: "10000000",
+      },
+      "2026-12-05T10:05:00.000Z",
+    ),
+    "Namelien loan application v1\nnetwork: hedera:testnet\nrequest: mcp-0001-test\nname: alice.namelien.eth\namount: 10000000 tinybar\nexpires: 2026-12-05T10:05:00.000Z",
+  );
+});
+
 test("any other signature is refused before revenue, the models or HCS", async (t) => {
   const f = await borrowerFixture(PrivateKey.generateECDSA());
   t.after(f.cleanup);

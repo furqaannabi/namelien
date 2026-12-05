@@ -51,6 +51,27 @@ yarn next:dev    # http://localhost:3000
 
 For real payments and lending, configure each service's `.env` from its example and follow the [testnet setup](docs/MONEY.md#run-it-on-testnet) and [ENS setup](ens/README.md). You'll need funded Hedera testnet accounts, Sepolia signing access, and an OpenAI API key. Keep private keys server-side and out of Git.
 
+## Use it from an AI agent (MCP)
+
+`yarn namelien:mcp` runs an MCP server over stdio, so Claude, Cursor or any MCP client can use Namelien as an agent with its own Hedera account. It has five tools:
+
+| Tool | What it does |
+| --- | --- |
+| `whoami` | The agent's account, balance, name, and where payments to that name go now |
+| `list_files` | Files for sale, with price and seller |
+| `buy_file` | Pays over x402 in HBAR and returns the file. It refuses before paying if the price is above the agent's `maxPriceHbar`, or if a name-paid file's challenge doesn't pay that name |
+| `apply_for_loan` | A signed application against the name's revenue ([`POST /apply`](agents/README.md#outside-borrower-agents-signed-applications)) |
+| `loan_status` | Follows an application, for example while a person approves it |
+
+The key is the agent's own ECDSA key. It signs payments and applications and never leaves the process. Without `NAMELIEN_NAME`, the agent can only buy. For Claude Code, run this at the repo root, with absolute paths:
+
+```sh
+claude mcp add namelien -e NAMELIEN_ACCOUNT_ID=0.0.x -e NAMELIEN_PRIVATE_KEY=<key> -e NAMELIEN_NAME=<you>.namelien.eth \
+  -- "$PWD/packages/nextjs/node_modules/.bin/tsx" "$PWD/packages/nextjs/scripts/namelien-mcp.ts"
+```
+
+For Claude Desktop or Cursor, add the same command, arguments and `env` under `mcpServers` in the client's MCP config. The server uses the deployed app and lender by default; `NAMELIEN_APP_URL` and `NAMELIEN_LENDER_URL` override them.
+
 ## Deployment
 
 - **App:** [namelien.vercel.app](https://namelien.vercel.app), deployed by Vercel from `main`.
