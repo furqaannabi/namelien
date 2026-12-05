@@ -126,6 +126,10 @@ export function lockTarget(view: NameView): string | undefined {
   return undefined;
 }
 
+// A name locked again keeps its lock this long, though its earlier loans are
+// repaid: time to apply and be lent. Without it the next pass would release it.
+export const RELOCK_HOLD_MS = 15 * 60_000;
+
 export type RouteChange = { transactionHash: string; blockNumber: bigint };
 export type KeeperDeps = {
   loans(): Promise<LoanBook>;
@@ -138,6 +142,7 @@ export type KeeperDeps = {
   ): Promise<RouteChange>;
   keeperToken: string;
   log?: (line: string) => void;
+  now?: () => number;
 };
 
 export type SweepResult = {
@@ -152,6 +157,10 @@ export function createKeeper(deps: KeeperDeps) {
     throw new Error("Use a keeper token of at least 32 characters");
   const log =
     deps.log ?? ((line: string) => console.log(`[namelien-keeper] ${line}`));
+  const now = deps.now ?? Date.now;
+  // When each name was last locked through POST /lock. Kept in memory: after a
+  // restart, lock the name again before applying.
+  const lockedAt = new Map<string, number>();
   // One write at a time: sweeps and lock requests share one key and nonce.
   let queue: Promise<unknown> = Promise.resolve();
   const serial = <T>(task: () => Promise<T>): Promise<T> => {
@@ -168,8 +177,14 @@ export function createKeeper(deps: KeeperDeps) {
         deps.loans(),
       ]);
       if (!view) return { name, reason: "not issued" };
-      const decision = releaseDecision(view, book);
+      const decision = releaseDecision(view, book, now());
       if (!decision.release) return { name, reason: decision.reason };
+      const held = now() - (lockedAt.get(name) ?? -Infinity);
+      if (held < RELOCK_HOLD_MS)
+        return {
+          name,
+          reason: `locked again ${Math.round(held / 1000)} s ago, for a new loan`,
+        };
       const change = await deps.setRoute(
         name,
         view.accountId!,
@@ -208,9 +223,12 @@ export function createKeeper(deps: KeeperDeps) {
       const target = lockTarget(view);
       if (!target)
         throw new HttpError(409, "No repayment account recorded for this name");
-      if (view.routeAccountId === target)
+      if (view.routeAccountId === target) {
+        lockedAt.set(name, now());
         return { name, repaymentAccountId: target, changed: false };
+      }
       const change = await deps.setRoute(name, target);
+      lockedAt.set(name, now());
       log(
         `locked ${name}: route ${view.routeAccountId} -> ${target} (sepolia:${change.transactionHash})`,
       );

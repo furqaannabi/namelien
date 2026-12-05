@@ -5,6 +5,7 @@ import {
   createKeeper,
   lockTarget,
   releaseDecision,
+  RELOCK_HOLD_MS,
   type KeeperLoan,
   type LoanBook,
   type NameView,
@@ -134,12 +135,13 @@ test("expired unsent approvals do not block release, but uncertain transfers sti
   assert.equal(releaseDecision(locked, book, now).release, false);
 });
 
-function fakeChain(view: NameView, book: LoanBook) {
+function fakeChain(view: NameView, book: LoanBook, clock = { now: 0 }) {
   const writes: { name: string; accountId: string; saveRepayment?: string }[] =
     [];
   const keeper = createKeeper({
     keeperToken: TOKEN,
     log: () => {},
+    now: () => clock.now,
     loans: async () => book,
     readName: async (name) => (name === NAME ? { ...view } : undefined),
     setRoute: async (name, accountId, saveRepayment) => {
@@ -200,4 +202,21 @@ test("POST /lock points a released name back at its repayment account", async ()
   } finally {
     chain.keeper.server.close();
   }
+});
+
+test("a name locked again stays locked for its new loan, then is released if none comes", async () => {
+  const clock = { now: Date.parse("2026-12-05T10:00:00Z") };
+  const chain = fakeChain(
+    { ...locked, routeAccountId: OWN },
+    { loans: [loan("loan-0001", "repaid")], events: [onHcs("loan-0001")] },
+    clock,
+  );
+  assert.equal((await chain.keeper.lock(NAME)).changed, true);
+  clock.now += 60_000;
+  const held = await chain.keeper.sweep();
+  assert.match(held[0].reason ?? "", /locked again 60 s ago/);
+  assert.equal(chain.view.routeAccountId, REPAY);
+  clock.now += RELOCK_HOLD_MS;
+  assert.ok((await chain.keeper.sweep())[0].released);
+  assert.equal(chain.view.routeAccountId, OWN);
 });
