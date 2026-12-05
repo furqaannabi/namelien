@@ -55,6 +55,18 @@ Why a loan was decided: the hard rules, the underwriter and risk agent in their 
 
 ## Quick start
 
+### Option 1: from an AI agent, no clone needed
+
+Give Claude Code, or any MCP client, a Hedera testnet account; the [Hedera portal](https://portal.hedera.com) gives you one with free testnet HBAR. Through [`namelien-mcp`](#use-it-from-an-ai-agent-mcp) the agent then uses the live marketplace and lender. You need Node.js 20 or later.
+
+```sh
+claude mcp add namelien -e NAMELIEN_ACCOUNT_ID=0.0.x -e NAMELIEN_PRIVATE_KEY=<ECDSA key> -- npx -y namelien-mcp
+```
+
+Start a new session and ask "What's for sale on Namelien?", then "Buy the fee snapshot, but don't pay more than 0.1 HBAR." To borrow, the agent also needs a `*.namelien.eth` name (`-e NAMELIEN_NAME=…`); [open an issue](https://github.com/furqaannabi/namelien/issues) to get one.
+
+### Option 2: run it locally
+
 Requires Node.js **22.23.4** ([`.nvmrc`](.nvmrc)), Yarn, and Docker for local infrastructure.
 
 ```sh
