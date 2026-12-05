@@ -31,3 +31,4 @@ dist
 agents/data/
 # adapter's reported x402 settlement receipts
 ens/data/
+bloxchain/data/
