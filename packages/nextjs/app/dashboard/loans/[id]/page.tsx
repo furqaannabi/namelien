@@ -19,7 +19,7 @@ import { getLoans } from "~~/services/namelien/dashboardData";
 
 export const dynamic = "force-dynamic";
 
-const row = "flex justify-between gap-4 py-3 border-t border-[#E6E6E6]";
+const row = "flex justify-between gap-4 py-3 border-t border-nl-rule";
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -31,7 +31,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
     return (
       <section className="pt-12">
         <BackLink />
-        <p className="mt-6 text-[15px] text-[#6B6B6B]">Loans unavailable: {loans.error}.</p>
+        <p className="mt-6 text-[15px] text-nl-muted">Loans unavailable: {loans.error}.</p>
       </section>
     );
   const loan = loans.value.loans.find(candidate => candidate.id === id);
@@ -61,14 +61,14 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             </>
           )}
         </h1>
-        <p className="mt-4 mb-0 text-[15px] text-[#6B6B6B]">
+        <p className="mt-4 mb-0 text-[15px] text-nl-muted">
           {statusLabel(loan.status)} · decided {when(loan.createdAt)} · <span className="font-mono">{loan.id}</span>
         </p>
       </section>
 
       <section
         aria-label="Amounts"
-        className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] border-t border-[#0E0E0E] border-b border-b-[#E6E6E6]"
+        className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] border-t border-nl-ink border-b border-b-nl-rule"
       >
         <Figure title="Asked for" value={formatHbar(loan.request.amountTinybar)} />
         <Figure title="Lent" value={formatHbar(loan.amountTinybar)} divided />
@@ -80,7 +80,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         <h2 id="why-h" className="text-[15px] font-medium mb-4">
           Why
         </h2>
-        <ol className="list-none m-0 p-0 border-b border-[#E6E6E6]">
+        <ol className="list-none m-0 p-0 border-b border-nl-rule">
           <Step
             who="Hard rules"
             verdict={reasons.policy.length ? "Failed" : "All passed"}
@@ -121,7 +121,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
           )}
         </ol>
         {loan.modelUsage?.modelId && (
-          <p className="mt-3 mb-0 font-mono text-[13px] text-[#6B6B6B]">Model: {loan.modelUsage.modelId}</p>
+          <p className="mt-3 mb-0 font-mono text-[13px] text-nl-muted">Model: {loan.modelUsage.modelId}</p>
         )}
       </section>
 
@@ -131,12 +131,12 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             <h2 id="read-h" className="text-[15px] font-medium mb-4">
               What it read
             </h2>
-            <dl className="m-0 text-[15px] border-b border-[#E6E6E6]">
+            <dl className="m-0 text-[15px] border-b border-nl-rule">
               <div className={row}>
-                <dt className="text-[#6B6B6B]">Income, last 7 days</dt>
+                <dt className="text-nl-muted">Income, last 7 days</dt>
                 <dd className="m-0 text-right">
                   {formatHbar(context.revenue.totalTinybar)} HBAR
-                  <span className="text-[#6B6B6B]">
+                  <span className="text-nl-muted">
                     {" "}
                     from {context.revenue.transactionIds.length} payment
                     {context.revenue.transactionIds.length === 1 ? "" : "s"}
@@ -145,7 +145,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
               </div>
               {context.revenue.transactionIds.slice(0, 5).map(transactionId => (
                 <div key={transactionId} className={`${row} pl-4 text-[13px]`}>
-                  <dt className="text-[#6B6B6B]">Payment</dt>
+                  <dt className="text-nl-muted">Payment</dt>
                   <dd className="m-0">
                     <a
                       href={hashscanTransaction(transactionId)}
@@ -159,23 +159,23 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                 </div>
               ))}
               <div className={row}>
-                <dt className="text-[#6B6B6B]">Payment route</dt>
+                <dt className="text-nl-muted">Payment route</dt>
                 <dd className="m-0">
                   <LockMark locked={context.borrower.paymentLocked} />
                   {context.borrower.paymentLocked ? "Locked to Namelien" : "Not locked"}
                 </dd>
               </div>
               <div className={row}>
-                <dt className="text-[#6B6B6B]">Customers paid</dt>
+                <dt className="text-nl-muted">Customers paid</dt>
                 <dd className="m-0">
                   <HederaId>{context.borrower.repaymentAccountId}</HederaId>
                 </dd>
               </div>
               <div className={row}>
-                <dt className="text-[#6B6B6B]">Lock transaction</dt>
+                <dt className="text-nl-muted">Lock transaction</dt>
                 <dd className="font-mono m-0">
                   {lockUrl ? (
-                    <a href={lockUrl} target="_blank" rel="noreferrer" className="text-[#2F49F5] hover:underline">
+                    <a href={lockUrl} target="_blank" rel="noreferrer" className="text-nl-accent hover:underline">
                       {shortHash(context.borrower.lockReference.slice("sepolia:".length))} ↗
                     </a>
                   ) : (
@@ -184,17 +184,17 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                 </dd>
               </div>
               <div className={row}>
-                <dt className="text-[#6B6B6B]">{label(name)} already owed</dt>
+                <dt className="text-nl-muted">{label(name)} already owed</dt>
                 <dd className="m-0">{formatHbar(context.borrowerDebtTinybar)} HBAR</dd>
               </div>
               <div className={row}>
-                <dt className="text-[#6B6B6B]">Pool cash · lent out</dt>
+                <dt className="text-nl-muted">Pool cash · lent out</dt>
                 <dd className="m-0">
                   {formatHbar(context.poolBalanceTinybar)} · {formatHbar(context.poolDebtTinybar)} HBAR
                 </dd>
               </div>
               <div className={row}>
-                <dt className="text-[#6B6B6B]">Read at</dt>
+                <dt className="text-nl-muted">Read at</dt>
                 <dd className="m-0">{when(context.revenue.observedAt)}</dd>
               </div>
             </dl>
@@ -204,16 +204,16 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
             <h2 id="limit-h" className="text-[15px] font-medium mb-4">
               How the limit was set
             </h2>
-            <ul className="list-none m-0 p-0 text-[15px] border-b border-[#E6E6E6]">
+            <ul className="list-none m-0 p-0 text-[15px] border-b border-nl-rule">
               {limit.caps.map(cap => {
                 const binding = cap.key === limit.binding;
                 return (
                   <li key={cap.key} className={row}>
-                    <span className={binding ? "" : "text-[#6B6B6B]"}>
+                    <span className={binding ? "" : "text-nl-muted"}>
                       {binding && <LockMark locked />}
                       {cap.label}
                     </span>
-                    <span className={`whitespace-nowrap ${binding ? "font-medium" : "text-[#6B6B6B]"}`}>
+                    <span className={`whitespace-nowrap ${binding ? "font-medium" : "text-nl-muted"}`}>
                       {formatHbar(cap.tinybar > 0n ? cap.tinybar : 0n)} HBAR
                     </span>
                   </li>
@@ -231,18 +231,18 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         <h2 id="hcs-h" className="text-[15px] font-medium mb-1">
           On HCS
         </h2>
-        <p className="mt-0 mb-4 text-[15px] text-[#6B6B6B]">
+        <p className="mt-0 mb-4 text-[15px] text-nl-muted">
           Every step is a message on Hedera&apos;s consensus service.
         </p>
-        <ol className="list-none m-0 p-0 text-[15px] border-b border-[#E6E6E6]">
+        <ol className="list-none m-0 p-0 text-[15px] border-b border-nl-rule">
           {timeline.map(event => (
             <li
               key={event.id}
-              className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-1 py-3 border-t border-[#E6E6E6]"
+              className="grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-x-6 gap-y-1 py-3 border-t border-nl-rule"
             >
               <span>{event.label}</span>
-              <span className="text-[#6B6B6B]">{when(event.createdAt)}</span>
-              <span className="text-[#6B6B6B]">
+              <span className="text-nl-muted">{when(event.createdAt)}</span>
+              <span className="text-nl-muted">
                 {event.details.transactionId ? (
                   <a
                     href={hashscanTransaction(event.details.transactionId)}
@@ -262,19 +262,19 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
                     href={hashscanTransaction(event.hcs.transactionId)}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#6B6B6B] hover:underline"
+                    className="text-nl-muted hover:underline"
                   >
                     <HederaId>HCS #{event.hcs.sequenceNumber} ↗</HederaId>
                   </a>
                 ) : (
-                  <span className="text-[#6B6B6B]">Not on HCS yet</span>
+                  <span className="text-nl-muted">Not on HCS yet</span>
                 )}
               </span>
             </li>
           ))}
-          {timeline.length === 0 && <li className={`${row} text-[#6B6B6B]`}>No events yet.</li>}
+          {timeline.length === 0 && <li className={`${row} text-nl-muted`}>No events yet.</li>}
         </ol>
-        <p className="mt-3 mb-0 font-mono text-[13px] text-[#6B6B6B]">Decision hash {shortHash(loan.decisionHash)}</p>
+        <p className="mt-3 mb-0 font-mono text-[13px] text-nl-muted">Decision hash {shortHash(loan.decisionHash)}</p>
       </section>
     </>
   );
@@ -298,14 +298,14 @@ function riskVerdict(loan: Loan, reasons: ReturnType<typeof decisionReasons>): s
 
 function BackLink() {
   return (
-    <Link href="/dashboard/loans" className="text-sm text-[#6B6B6B] hover:text-[#0E0E0E]">
+    <Link href="/dashboard/loans" className="text-sm text-nl-muted hover:text-nl-ink">
       ← Loans
     </Link>
   );
 }
 
 type Tone = "good" | "bad" | "quiet";
-const TONE: Record<Tone, string> = { good: "text-[#2F49F5]", bad: "text-[#B42318]", quiet: "text-[#6B6B6B]" };
+const TONE: Record<Tone, string> = { good: "text-nl-accent", bad: "text-nl-danger", quiet: "text-nl-muted" };
 
 function underwriterTone(loan: Loan, reasons: ReturnType<typeof decisionReasons>): Tone {
   if (!reasons.underwriter) return "quiet";
@@ -329,22 +329,22 @@ function Step({
   children: React.ReactNode;
 }) {
   return (
-    <li className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-x-8 gap-y-1 py-4 border-t border-[#E6E6E6] text-[15px]">
+    <li className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-x-8 gap-y-1 py-4 border-t border-nl-rule text-[15px]">
       <div>
         <div className="font-medium">{who}</div>
         <div className={TONE[tone]}>{verdict}</div>
       </div>
-      <div className="leading-relaxed text-[#3D3D3D] max-w-[720px]">{children}</div>
+      <div className="leading-relaxed text-nl-body max-w-[720px]">{children}</div>
     </li>
   );
 }
 
 function Figure({ title, value, divided }: { title: string; value: string; divided?: boolean }) {
   return (
-    <div className={`py-6 ${divided ? "sm:px-6 sm:border-l border-[#E6E6E6]" : "pr-6"}`}>
-      <div className="text-sm text-[#6B6B6B]">{title}</div>
+    <div className={`py-6 ${divided ? "sm:px-6 sm:border-l border-nl-rule" : "pr-6"}`}>
+      <div className="text-sm text-nl-muted">{title}</div>
       <div className="mt-2 text-[26px] font-medium tracking-[-0.01em] whitespace-nowrap">
-        {value} <span className="text-base text-[#6B6B6B]">HBAR</span>
+        {value} <span className="text-base text-nl-muted">HBAR</span>
       </div>
     </div>
   );

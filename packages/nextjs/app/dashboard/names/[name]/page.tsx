@@ -18,7 +18,7 @@ import { getBorrower, getLoans } from "~~/services/namelien/dashboardData";
 
 export const dynamic = "force-dynamic";
 
-const row = "flex justify-between gap-4 py-3 border-t border-[#E6E6E6]";
+const row = "flex justify-between gap-4 py-3 border-t border-nl-rule";
 
 export default async function NamePage({ params }: { params: Promise<{ name: string }> }) {
   const name = decodeURIComponent((await params).name).toLowerCase();
@@ -35,7 +35,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
   return (
     <>
       <section className="pt-12 pb-10">
-        <Link href="/dashboard" className="text-sm text-[#6B6B6B] hover:text-[#0E0E0E]">
+        <Link href="/dashboard" className="text-sm text-nl-muted hover:text-nl-ink">
           ← Names
         </Link>
         <h1 className="mt-5 mb-0 text-[40px] sm:text-[56px] font-medium tracking-[-0.025em]">
@@ -43,7 +43,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
         </h1>
         <p className="mt-4 text-[17px] leading-normal max-w-[620px]">
           {!b ? (
-            <span className="text-[#6B6B6B]">
+            <span className="text-nl-muted">
               Can&apos;t read this name right now: {!borrower.ok && borrower.error}.
             </span>
           ) : b.paymentLocked ? (
@@ -73,7 +73,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
         <>
           <section
             aria-label="Loan"
-            className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] border-t border-[#0E0E0E] border-b border-b-[#E6E6E6]"
+            className="grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] border-t border-nl-ink border-b border-b-nl-rule"
           >
             <Figure title="Owes" value={loans.ok ? formatHbar(owed) : "—"} />
             <Figure title="Income-based limit" value={formatHbar(creditLimitTinybar(b, loanList))} divided />
@@ -85,24 +85,24 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
               <h2 id="route-h" className="text-[15px] font-medium mb-4">
                 Payment route
               </h2>
-              <dl className="m-0 text-[15px] border-b border-[#E6E6E6]">
+              <dl className="m-0 text-[15px] border-b border-nl-rule">
                 <div className={row}>
-                  <dt className="text-[#6B6B6B]">Payments go to</dt>
+                  <dt className="text-nl-muted">Payments go to</dt>
                   <dd className="m-0">
                     <HederaId>{b.repaymentAccountId}</HederaId>
                   </dd>
                 </div>
                 <div className={row}>
-                  <dt className="text-[#6B6B6B]">{label(name)}&apos;s own account</dt>
+                  <dt className="text-nl-muted">{label(name)}&apos;s own account</dt>
                   <dd className="m-0">
                     <HederaId>{b.accountId}</HederaId>
                   </dd>
                 </div>
                 <div className={row}>
-                  <dt className="text-[#6B6B6B]">Locked in</dt>
+                  <dt className="text-nl-muted">Locked in</dt>
                   <dd className="font-mono m-0">
                     {lockUrl ? (
-                      <a href={lockUrl} target="_blank" rel="noreferrer" className="text-[#2F49F5] hover:underline">
+                      <a href={lockUrl} target="_blank" rel="noreferrer" className="text-nl-accent hover:underline">
                         {shortHash(b.lockReference.slice("sepolia:".length))} ↗
                       </a>
                     ) : (
@@ -111,7 +111,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
                   </dd>
                 </div>
                 <div className={row}>
-                  <dt className="text-[#6B6B6B]">{label(name)} can&apos;t change the route</dt>
+                  <dt className="text-nl-muted">{label(name)} can&apos;t change the route</dt>
                   <dd className="m-0">{b.paymentLocked ? "All checks pass" : "No"}</dd>
                 </div>
               </dl>
@@ -121,11 +121,11 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
               <h2 id="receipts-h" className="text-[15px] font-medium mb-4">
                 Payments received this week
               </h2>
-              <ul className="list-none m-0 p-0 text-[15px] border-b border-[#E6E6E6]">
+              <ul className="list-none m-0 p-0 text-[15px] border-b border-nl-rule">
                 {b.receipts.map(receipt => (
                   <li key={receipt.transactionId} className={row}>
                     <span>
-                      <HederaId>{receipt.payerAccountId}</HederaId> <span className="text-[#6B6B6B]">paid</span>
+                      <HederaId>{receipt.payerAccountId}</HederaId> <span className="text-nl-muted">paid</span>
                     </span>
                     <a
                       href={hashscanTransaction(receipt.transactionId)}
@@ -137,7 +137,7 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
                     </a>
                   </li>
                 ))}
-                {b.receipts.length === 0 && <li className={`${row} text-[#6B6B6B]`}>None in the last 7 days</li>}
+                {b.receipts.length === 0 && <li className={`${row} text-nl-muted`}>None in the last 7 days</li>}
               </ul>
             </section>
           </div>
@@ -145,24 +145,24 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
           {b.paymentLocked && (
             <section
               aria-labelledby="release-h"
-              className="mt-16 pt-6 border-t border-[#E6E6E6] flex flex-wrap items-center justify-between gap-4"
+              className="mt-16 pt-6 border-t border-nl-rule flex flex-wrap items-center justify-between gap-4"
             >
               <div>
                 <h2 id="release-h" className="text-[15px] font-medium m-0">
                   Give {label(name)} the name back
                 </h2>
-                <p className="mt-1.5 mb-0 text-sm text-[#6B6B6B]">
+                <p className="mt-1.5 mb-0 text-sm text-nl-muted">
                   {canRelease
                     ? "Repaid and recorded on HCS. The keeper releases it within a minute; if it isn't running:"
                     : "Happens automatically once the loan is repaid and the repayment is recorded on HCS."}
                 </p>
                 {canRelease && (
-                  <code className="font-mono block mt-3 text-[13px] bg-[#F5F5F5] px-3 py-2 break-all">
+                  <code className="font-mono block mt-3 text-[13px] bg-nl-panel px-3 py-2 break-all">
                     npm --prefix ens run set-payment-account -- --label {label(name)} --account {b.accountId}
                   </code>
                 )}
               </div>
-              <span className="font-mono text-[13px] text-[#6B6B6B]">
+              <span className="font-mono text-[13px] text-nl-muted">
                 {canRelease ? "Releasing" : owed > 0n ? "Waiting for repayment" : "Automatic"}
               </span>
             </section>
@@ -175,10 +175,10 @@ export default async function NamePage({ params }: { params: Promise<{ name: str
 
 function Figure({ title, value, divided }: { title: string; value: string; divided?: boolean }) {
   return (
-    <div className={`py-6 ${divided ? "sm:px-6 sm:border-l border-[#E6E6E6]" : "pr-6"}`}>
-      <div className="text-sm text-[#6B6B6B]">{title}</div>
+    <div className={`py-6 ${divided ? "sm:px-6 sm:border-l border-nl-rule" : "pr-6"}`}>
+      <div className="text-sm text-nl-muted">{title}</div>
       <div className="mt-2 text-[32px] font-medium tracking-[-0.01em]">
-        {value} <span className="text-base text-[#6B6B6B]">HBAR</span>
+        {value} <span className="text-base text-nl-muted">HBAR</span>
       </div>
     </div>
   );

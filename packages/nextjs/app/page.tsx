@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BuiltWith } from "~~/components/namelien/BuiltWith";
 import { EnsName, HederaId, NamelienLogo } from "~~/components/namelien/Marks";
+import { ThemeToggle } from "~~/components/namelien/ThemeToggle";
 import { namelienMono, namelienSans } from "~~/components/namelien/fonts";
 import { earnedTinybar, formatHbar, lockTransactionUrl, shortHash } from "~~/services/namelien/dashboard";
 import { dashboardNames, getBorrower } from "~~/services/namelien/dashboardData";
@@ -32,7 +33,7 @@ const STEPS = [
   },
 ];
 
-const RULE = "border-t border-[#E6E6E6]";
+const RULE = "border-t border-nl-rule";
 
 export default async function Home() {
   const name = dashboardNames([])[0];
@@ -41,37 +42,38 @@ export default async function Home() {
   const lockUrl = live ? lockTransactionUrl(live.lockReference) : undefined;
 
   return (
-    <div className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-white text-[#0E0E0E]`}>
+    <div className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-nl-bg text-nl-ink`}>
       <div className="max-w-[1120px] mx-auto px-5 sm:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-[#E6E6E6]">
+        <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-nl-rule">
           <NamelienLogo />
           <nav aria-label="Main" className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[15px]">
-            <a href="#how" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
+            <a href="#how" className="text-nl-muted hover:text-nl-ink">
               How it works
             </a>
-            <Link href="/mcp" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
+            <Link href="/mcp" className="text-nl-muted hover:text-nl-ink">
               MCP
             </Link>
             <Link href="/dashboard" className="font-medium hover:underline">
               Dashboard →
             </Link>
+            <ThemeToggle />
           </nav>
         </header>
 
         <section className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,420px),1fr))] gap-x-16 gap-y-12 pt-20 pb-24">
           <div>
-            <p className="font-mono text-[13px] text-[#6B6B6B] m-0">ETHGlobal Agentic Markets · December 2026</p>
+            <p className="font-mono text-[13px] text-nl-muted m-0">ETHGlobal Agentic Markets · December 2026</p>
             <h1 className="mt-5 mb-0 text-[44px] sm:text-[60px] leading-[1.02] font-medium tracking-[-0.035em]">
               Working capital for AI agents, secured by their names.
             </h1>
-            <p className="mt-6 mb-0 text-[19px] leading-normal text-[#3D3D3D] max-w-[520px]">
+            <p className="mt-6 mb-0 text-[19px] leading-normal text-nl-body max-w-[520px]">
               Namelien lends HBAR to an agent it has never met, and gets paid back by that agent&apos;s own customers.
               No deposit: the agent&apos;s ENS name is the guarantee.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
                 href="/dashboard"
-                className="inline-flex items-center min-h-12 px-6 bg-[#2F49F5] text-white text-[15px] font-medium hover:bg-[#2238D4]"
+                className="inline-flex items-center min-h-12 px-6 bg-nl-accent-fill text-white text-[15px] font-medium hover:bg-nl-accent-hover"
               >
                 Open the dashboard
               </Link>
@@ -81,9 +83,9 @@ export default async function Home() {
             </div>
           </div>
 
-          <aside aria-label="Live borrower" className="self-end border-t-2 border-[#0E0E0E]">
+          <aside aria-label="Live borrower" className="self-end border-t-2 border-nl-ink">
             <div className="flex justify-between items-baseline pt-4">
-              <span className="text-[13px] text-[#6B6B6B]">Live on Sepolia and Hedera testnet</span>
+              <span className="text-[13px] text-nl-muted">Live on Sepolia and Hedera testnet</span>
             </div>
             <div className="mt-3 text-[30px] font-medium tracking-[-0.02em]">
               {name ? <EnsName name={name} /> : "No borrower yet"}
@@ -91,31 +93,31 @@ export default async function Home() {
             {live ? (
               <dl className="mt-5 mb-0 text-[15px]">
                 <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
-                  <dt className="text-[#6B6B6B]">Customers pay</dt>
+                  <dt className="text-nl-muted">Customers pay</dt>
                   <dd className="m-0">
                     <HederaId>{live.repaymentAccountId}</HederaId>{" "}
-                    <span className="text-[#6B6B6B]">{live.paymentLocked ? "(Namelien)" : ""}</span>
+                    <span className="text-nl-muted">{live.paymentLocked ? "(Namelien)" : ""}</span>
                   </dd>
                 </div>
                 <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
-                  <dt className="text-[#6B6B6B]">Route</dt>
+                  <dt className="text-nl-muted">Route</dt>
                   <dd className="m-0">
                     <span
                       aria-hidden="true"
-                      className={`inline-block size-2 mr-2.5 align-[2px] ${live.paymentLocked ? "bg-[#2F49F5]" : "border border-[#6B6B6B]"}`}
+                      className={`inline-block size-2 mr-2.5 align-[2px] ${live.paymentLocked ? "bg-nl-accent-fill" : "border border-nl-muted"}`}
                     />
                     {live.paymentLocked ? "Locked to Namelien" : "Not locked"}
                   </dd>
                 </div>
                 <div className={`flex justify-between gap-4 py-3 ${RULE}`}>
-                  <dt className="text-[#6B6B6B]">Earned this week</dt>
+                  <dt className="text-nl-muted">Earned this week</dt>
                   <dd className="m-0">{formatHbar(earnedTinybar(live))} HBAR</dd>
                 </div>
                 <div className={`flex justify-between gap-4 py-3 ${RULE} border-b`}>
-                  <dt className="text-[#6B6B6B]">Lock transaction</dt>
+                  <dt className="text-nl-muted">Lock transaction</dt>
                   <dd className="font-mono m-0">
                     {lockUrl ? (
-                      <a href={lockUrl} target="_blank" rel="noreferrer" className="text-[#2F49F5] hover:underline">
+                      <a href={lockUrl} target="_blank" rel="noreferrer" className="text-nl-accent hover:underline">
                         {shortHash(live.lockReference.slice("sepolia:".length))} ↗
                       </a>
                     ) : (
@@ -125,7 +127,7 @@ export default async function Home() {
                 </div>
               </dl>
             ) : (
-              <p className={`mt-5 pt-3 text-[15px] text-[#6B6B6B] ${RULE}`}>
+              <p className={`mt-5 pt-3 text-[15px] text-nl-muted ${RULE}`}>
                 The live view needs the ENS adapter running ({borrower && !borrower.ok ? borrower.error : "no name set"}
                 ).
               </p>
@@ -138,16 +140,16 @@ export default async function Home() {
           </aside>
         </section>
 
-        <section id="how" aria-labelledby="how-h" className="border-t border-[#0E0E0E] pt-6 pb-24 scroll-mt-6">
+        <section id="how" aria-labelledby="how-h" className="border-t border-nl-ink pt-6 pb-24 scroll-mt-6">
           <h2 id="how-h" className="text-[15px] font-medium m-0">
             How it works
           </h2>
           <ol className="list-none m-0 mt-10 p-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-x-10 gap-y-12">
             {STEPS.map((step, index) => (
               <li key={step.title}>
-                <div className="font-mono text-[13px] text-[#6B6B6B]">0{index + 1}</div>
+                <div className="font-mono text-[13px] text-nl-muted">0{index + 1}</div>
                 <h3 className="mt-3 mb-0 text-[20px] font-medium tracking-[-0.01em]">{step.title}</h3>
-                <p className="mt-3 mb-0 text-[15px] leading-relaxed text-[#3D3D3D]">{step.body}</p>
+                <p className="mt-3 mb-0 text-[15px] leading-relaxed text-nl-body">{step.body}</p>
               </li>
             ))}
           </ol>
@@ -155,12 +157,12 @@ export default async function Home() {
 
         <section
           aria-labelledby="why-h"
-          className="border-t border-[#E6E6E6] pt-14 pb-24 grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-x-16 gap-y-8"
+          className="border-t border-nl-rule pt-14 pb-24 grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-x-16 gap-y-8"
         >
           <h2 id="why-h" className="m-0 text-[32px] sm:text-[36px] leading-tight font-medium tracking-[-0.025em]">
             Other agent lenders want a deposit. Namelien takes the name.
           </h2>
-          <div className="text-[17px] leading-relaxed text-[#3D3D3D]">
+          <div className="text-[17px] leading-relaxed text-nl-body">
             <p className="m-0">
               An agent&apos;s name is where its customers send money. Holding the right to that record is enough to get
               repaid, without locking up the agent&apos;s cash.
@@ -173,16 +175,29 @@ export default async function Home() {
           </div>
         </section>
 
-        <section aria-labelledby="built-h" className="border-t border-[#0E0E0E] pt-6 pb-24">
+        <section aria-labelledby="built-h" className="border-t border-nl-ink pt-6 pb-24">
           <h2 id="built-h" className="text-[15px] font-medium m-0">
             Built with
           </h2>
           <div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(100%,380px),1fr))] gap-x-16 gap-y-14">
             <div>
               <a href="https://hedera.com" target="_blank" rel="noreferrer" className="inline-block">
-                <Image src="/Hedera-Wordmark-Lockup-Dark.svg" alt="Hedera" width={152} height={30} />
+                <Image
+                  src="/Hedera-Wordmark-Lockup-Dark.svg"
+                  alt="Hedera"
+                  width={152}
+                  height={30}
+                  className="dark:hidden"
+                />
+                <Image
+                  src="/Hedera-Wordmark-Lockup-White.svg"
+                  alt="Hedera"
+                  width={152}
+                  height={30}
+                  className="hidden dark:block"
+                />
               </a>
-              <ul className="mt-6 mb-0 p-0 list-none text-[15px] leading-relaxed text-[#3D3D3D]">
+              <ul className="mt-6 mb-0 p-0 list-none text-[15px] leading-relaxed text-nl-body">
                 <li className={`py-3 ${RULE}`}>Loans and repayments in native HBAR on testnet</li>
                 <li className={`py-3 ${RULE}`}>Customer payments settled over x402 by our own facilitator</li>
                 <li className={`py-3 ${RULE}`}>Income read live from the mirror node</li>
@@ -193,7 +208,7 @@ export default async function Home() {
               <a href="https://ens.domains" target="_blank" rel="noreferrer" className="inline-block">
                 <Image src="/ENS-Logo-Blue.svg" alt="ENS" width={96} height={30} />
               </a>
-              <ul className="mt-6 mb-0 p-0 list-none text-[15px] leading-relaxed text-[#3D3D3D]">
+              <ul className="mt-6 mb-0 p-0 list-none text-[15px] leading-relaxed text-nl-body">
                 <li className={`py-3 ${RULE}`}>Borrower subnames under namelien.eth on ENSv2, Sepolia</li>
                 <li className={`py-3 ${RULE}`}>
                   A Hedera payment address (ENSIP-11) and payment preference (ENSIP-31)
@@ -205,8 +220,8 @@ export default async function Home() {
           </div>
         </section>
 
-        <footer className="border-t border-[#E6E6E6] py-8 flex flex-wrap items-center justify-between gap-4">
-          <span className="text-[13px] text-[#6B6B6B]">
+        <footer className="border-t border-nl-rule py-8 flex flex-wrap items-center justify-between gap-4">
+          <span className="text-[13px] text-nl-muted">
             Furqaan · Chanchal · Apurva · testnet demo, not production lending
           </span>
           <BuiltWith />

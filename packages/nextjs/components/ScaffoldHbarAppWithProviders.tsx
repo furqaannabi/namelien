@@ -13,9 +13,16 @@ import { HederaWalletConnectProvider } from "~~/services/web3/hederaWalletConnec
 import { wagmiConfig } from "~~/services/web3/wagmiConfig";
 
 const ScaffoldHbarApp = ({ children }: { children: React.ReactNode }) => {
-  // Namelien's landing page and dashboard have their own header and no wallet.
+  // Namelien's own pages have their own header. The marketplace keeps the wallet providers and toasts.
   const pathname = usePathname();
   if (pathname === "/" || pathname === "/mcp" || pathname.startsWith("/dashboard")) return <>{children}</>;
+  if (pathname.startsWith("/files"))
+    return (
+      <>
+        {children}
+        <Toaster />
+      </>
+    );
   return (
     <>
       <div className="flex flex-col min-h-screen">

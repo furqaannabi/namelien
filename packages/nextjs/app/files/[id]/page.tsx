@@ -4,14 +4,10 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import type { NextPage } from "next";
-import {
-  ArrowDownTrayIcon,
-  ArrowLeftIcon,
-  CommandLineIcon,
-  LockClosedIcon,
-  LockOpenIcon,
-} from "@heroicons/react/24/outline";
-import { HederaAddress } from "~~/components/scaffold-hbar";
+import { ArrowDownTrayIcon, ArrowLeftIcon, CommandLineIcon } from "@heroicons/react/24/outline";
+import { Payee } from "~~/app/files/_components/Payee";
+import { CodeBlock } from "~~/components/namelien/McpSetup";
+import { BUTTON_PRIMARY, BUTTON_SECONDARY, HINT, INPUT } from "~~/components/namelien/ui";
 import {
   FILE_REGISTRY_ABI,
   getFileRegistryAddress,
@@ -129,165 +125,149 @@ const FileDetail: NextPage = () => {
     }
   };
 
-  if (statusLoad === "loading") {
-    return (
-      <div className="w-full max-w-3xl mx-auto px-5 py-10">
-        <div className="h-48 rounded-2xl bg-base-200 animate-pulse" />
-      </div>
-    );
-  }
+  if (statusLoad === "loading") return <div className="h-72 max-w-[760px] bg-nl-panel animate-pulse" />;
 
   if (statusLoad === "error" || !file) {
     return (
-      <div className="w-full max-w-3xl mx-auto px-5 py-10">
-        <Link href="/files" className="btn btn-ghost btn-sm gap-1 mb-6">
-          <ArrowLeftIcon className="h-4 w-4" /> Marketplace
-        </Link>
-        <div className="alert alert-warning">
-          <span>{message}</span>
-        </div>
+      <div className="max-w-[760px]">
+        <BackLink />
+        <div className="border-l-2 border-nl-danger bg-nl-panel px-5 py-4 text-[15px] text-nl-body">{message}</div>
       </div>
     );
   }
 
+  const byName = isEnsName(file.payToAccountId);
   return (
-    <div className="w-full max-w-3xl mx-auto px-5 py-10">
-      <Link href="/files" className="btn btn-ghost btn-sm gap-1 mb-6">
-        <ArrowLeftIcon className="h-4 w-4" /> Marketplace
-      </Link>
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_340px] gap-x-14 gap-y-10 items-start">
+      <div className="min-w-0">
+        <BackLink />
+        <p className="m-0 font-mono text-[13px] text-nl-muted">
+          {file.isPublic ? "Free file" : "Paid per download · x402"}
+        </p>
+        <h1 className="mt-3 mb-0 text-[34px] sm:text-[42px] leading-[1.08] font-medium tracking-[-0.03em] [overflow-wrap:anywhere]">
+          {file.name}
+        </h1>
 
-      <div className="bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8 flex flex-col gap-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-          <h1 className="text-2xl sm:text-3xl font-bold m-0 min-w-0 break-words leading-snug">{file.name}</h1>
-          {file.isPublic ? (
-            <span className="badge badge-success gap-1 shrink-0 self-start">
-              <LockOpenIcon className="h-3 w-3" /> Public
-            </span>
-          ) : (
-            <span className="badge badge-secondary gap-1 shrink-0 self-start">
-              <LockClosedIcon className="h-3 w-3" /> Private
-            </span>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-5 text-sm">
-          <FileDetailField label="Type" value={file.mimeType} />
+        <dl className="mt-10 mb-0 border-t border-nl-rule text-[15px]">
+          <FileDetailField label="Type" value={file.mimeType} mono />
           <FileDetailField
             label="Price"
-            value={file.isPublic ? "Free" : `${formatTinybar(file.priceTinybar)} HBAR / download`}
-            emphasize
+            value={file.isPublic ? "Free" : `${formatTinybar(file.priceTinybar)} HBAR per download`}
           />
-          <FileDetailField label="Owner">
-            <HederaAddress address={file.owner as `0x${string}`} chain={targetNetwork} align="start" />
-          </FileDetailField>
-          {!file.isPublic && <FileDetailField label="Pays to" value={file.payToAccountId} mono />}
-          <FileDetailField label="SHA-256" value={file.contentHash} mono boxed />
-        </div>
-
-        <div className="border-t border-base-200 pt-5">
-          {file.isPublic ? (
-            <button className="btn btn-primary w-full gap-2" disabled={downloading} onClick={handleFreeDownload}>
-              {downloading ? (
-                <span className="loading loading-spinner loading-sm" />
-              ) : (
-                <ArrowDownTrayIcon className="h-4 w-4" />
+          {!file.isPublic && (
+            <FileDetailField label="Pays">
+              <Payee value={file.payToAccountId} />
+              {byName && (
+                <p className="mt-1.5 mb-0 text-[13px] leading-relaxed text-nl-muted">
+                  Resolved on ENS when you pay: while the seller has a loan, this goes to Namelien&apos;s repayment
+                  account.
+                </p>
               )}
-              Download (free)
-            </button>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <button
-                className="btn btn-primary w-full gap-2"
-                disabled={downloading || !canPay}
-                onClick={handlePaidDownload}
-              >
-                {downloading ? (
-                  <span className="loading loading-spinner loading-sm" />
-                ) : (
-                  <ArrowDownTrayIcon className="h-4 w-4" />
-                )}
-                Pay {formatTinybar(file.priceTinybar)} HBAR & download
-              </button>
-              {!isConnected && (
-                <span className="text-xs text-center text-base-content/50">
-                  Connect HashPack in the header to pay for this download.
-                </span>
-              )}
-              {isConnected && !hasHederaSession && (
-                <span className="text-xs text-center text-warning">
-                  Reconnect HashPack to approve native Hedera signing for payments.
-                </span>
-              )}
-              {isConnected && hasHederaSession && !hederaAccountId && (
-                <span className="text-xs text-center text-warning">
-                  HashPack did not provide a Hedera account ID. Make sure your wallet supports the Hedera namespace.
-                </span>
-              )}
-            </div>
+            </FileDetailField>
           )}
+          <FileDetailField label="Owner" value={file.owner} mono />
+          <FileDetailField label="SHA-256" value={file.contentHash} mono />
+        </dl>
 
-          {receipt && <p className="text-xs text-center text-success mt-3 m-0 break-all">Settled · tx {receipt}</p>}
-        </div>
+        {!file.isPublic && <AgentSnippet fileId={file.fileId} resourceUrl={resourceUrl} />}
+
+        {isOwner && registryAddress && (
+          <OwnerControls
+            file={file}
+            onUpdated={load}
+            write={async (functionName, args) => {
+              if (!provider || !hederaAccountId || !registryAddress) {
+                throw new Error("Connect HashPack to manage this file on-chain.");
+              }
+              const { transactionId } = await writeContractViaNativeProvider({
+                provider,
+                hederaAccountId,
+                chainId: targetNetwork.id,
+                contractAddress: registryAddress,
+                hederaContractId: registryHederaContractId,
+                abi: FILE_REGISTRY_ABI,
+                functionName,
+                fnArgs: args,
+              });
+              await waitForHederaTransaction(transactionId, targetNetwork.id);
+            }}
+          />
+        )}
       </div>
 
-      {!file.isPublic && <AgentSnippet fileId={file.fileId} resourceUrl={resourceUrl} />}
-
-      {isOwner && registryAddress && (
-        <OwnerControls
-          file={file}
-          onUpdated={load}
-          write={async (functionName, args) => {
-            if (!provider || !hederaAccountId || !registryAddress) {
-              throw new Error("Connect HashPack to manage this file on-chain.");
-            }
-            const { transactionId } = await writeContractViaNativeProvider({
-              provider,
-              hederaAccountId,
-              chainId: targetNetwork.id,
-              contractAddress: registryAddress,
-              hederaContractId: registryHederaContractId,
-              abi: FILE_REGISTRY_ABI,
-              functionName,
-              fnArgs: args,
-            });
-            await waitForHederaTransaction(transactionId, targetNetwork.id);
-          }}
-        />
-      )}
+      <aside className="lg:sticky lg:top-8 border border-nl-rule p-6 flex flex-col gap-4">
+        <div>
+          <span className="block text-[13px] text-nl-muted">Price</span>
+          <span className="block mt-1 text-[32px] font-medium tracking-[-0.02em]">
+            {file.isPublic ? "Free" : `${formatTinybar(file.priceTinybar)} HBAR`}
+          </span>
+        </div>
+        {file.isPublic ? (
+          <button className={BUTTON_PRIMARY} disabled={downloading} onClick={handleFreeDownload}>
+            <ArrowDownTrayIcon className="size-4" />
+            {downloading ? "Preparing…" : "Download"}
+          </button>
+        ) : (
+          <>
+            <button className={BUTTON_PRIMARY} disabled={downloading || !canPay} onClick={handlePaidDownload}>
+              <ArrowDownTrayIcon className="size-4" />
+              {downloading ? "Paying…" : `Pay ${formatTinybar(file.priceTinybar)} HBAR and download`}
+            </button>
+            {!isConnected && (
+              <p className={HINT + " m-0"}>Connect HashPack at the top to pay. Every download is a new payment.</p>
+            )}
+            {isConnected && !hasHederaSession && (
+              <p className="m-0 text-[13px] text-nl-danger">Reconnect HashPack to approve native Hedera signing.</p>
+            )}
+            {isConnected && hasHederaSession && !hederaAccountId && (
+              <p className="m-0 text-[13px] text-nl-danger">
+                HashPack gave no Hedera account ID. Use a wallet that supports the Hedera namespace.
+              </p>
+            )}
+          </>
+        )}
+        {receipt && (
+          <p className="m-0 text-[13px] text-nl-good [overflow-wrap:anywhere]">
+            Paid ·{" "}
+            <a
+              href={`https://hashscan.io/testnet/transaction/${receipt}`}
+              target="_blank"
+              rel="noreferrer"
+              className="underline font-mono"
+            >
+              {receipt}
+            </a>
+          </p>
+        )}
+      </aside>
     </div>
   );
 };
+
+function BackLink() {
+  return (
+    <Link href="/files" className="inline-flex items-center gap-1.5 mb-8 text-[14px] text-nl-muted hover:text-nl-ink">
+      <ArrowLeftIcon className="size-4" /> Marketplace
+    </Link>
+  );
+}
 
 const FileDetailField = ({
   label,
   value,
   children,
-  emphasize,
   mono,
-  boxed,
 }: {
   label: string;
   value?: string;
   children?: ReactNode;
-  emphasize?: boolean;
   mono?: boolean;
-  boxed?: boolean;
 }) => (
-  <div className="flex flex-col gap-2">
-    <span className="text-xs font-medium uppercase tracking-wide text-base-content/50">{label}</span>
-    {children ?? (
-      <span
-        className={[
-          emphasize ? "font-medium text-base" : "",
-          mono ? "font-mono text-xs break-all" : "break-words",
-          boxed ? "bg-base-200 rounded-lg px-3 py-2 block" : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-      >
-        {value}
-      </span>
-    )}
+  <div className="grid grid-cols-[110px_minmax(0,1fr)] gap-4 py-3.5 border-b border-nl-rule">
+    <dt className="text-nl-muted">{label}</dt>
+    <dd className={`m-0 [overflow-wrap:anywhere] ${mono ? "font-mono text-[13px] leading-relaxed" : ""}`}>
+      {children ?? value}
+    </dd>
   </div>
 );
 
@@ -295,19 +275,20 @@ const FileDetailField = ({
 const AgentSnippet = ({ fileId, resourceUrl }: { fileId: string; resourceUrl: string }) => {
   const command = `RESOURCE_URL="${resourceUrl}" \\\n  BUYER_ACCOUNT_ID=0.0.xxxx BUYER_PRIVATE_KEY=0x... \\\n  yarn x402:buy`;
   return (
-    <div className="bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8 mt-5">
-      <div className="flex items-center gap-2 mb-2">
-        <CommandLineIcon className="h-4 w-4" />
-        <span className="font-semibold text-sm">Pay from an agent / script</span>
-      </div>
-      <p className="text-xs text-base-content/60 m-0 mb-3">
-        Any x402 client can pay for file <span className="font-mono break-all">{fileId}</span>. Example with the bundled
-        Node buyer:
+    <section className="mt-12">
+      <h2 className="m-0 flex items-center gap-2 text-[19px] font-medium">
+        <CommandLineIcon className="size-5 text-nl-muted" /> Buy it from an agent
+      </h2>
+      <p className="mt-2 mb-4 text-[15px] leading-relaxed text-nl-body">
+        Any x402 client can pay for this file. With the{" "}
+        <Link href="/mcp" className="underline">
+          Namelien MCP server
+        </Link>
+        , ask your agent to buy it; with the bundled Node buyer, run:
       </p>
-      <pre className="bg-base-200 rounded-lg p-3 text-xs overflow-x-auto m-0">
-        <code>{command}</code>
-      </pre>
-    </div>
+      <CodeBlock code={command} label="terminal" />
+      <p className="mt-3 mb-0 font-mono text-[12px] text-nl-muted [overflow-wrap:anywhere]">File ID {fileId}</p>
+    </section>
   );
 };
 
@@ -357,33 +338,30 @@ const OwnerControls = ({
   };
 
   return (
-    <div className="bg-base-100 border border-base-300 rounded-2xl p-6 sm:p-8 mt-5">
-      <span className="font-semibold text-sm">Owner controls</span>
-      <div className="flex flex-col sm:flex-row gap-3 mt-4">
-        <div className="join flex-1">
+    <section className="mt-12 border border-nl-rule p-6">
+      <h2 className="m-0 text-[19px] font-medium">Your file</h2>
+      <p className="mt-1.5 mb-5 text-[14px] text-nl-muted">
+        Changes are written to FileRegistry from your HashPack account.
+      </p>
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-1">
           <input
             type="text"
             inputMode="decimal"
-            className="input input-bordered join-item w-full"
+            className={INPUT}
             value={priceHbar}
             onChange={e => setPriceHbar(e.target.value)}
             aria-label="New price in HBAR"
           />
-          <button className="btn btn-outline join-item" disabled={busy !== null} onClick={updatePrice}>
-            {busy === "price" ? <span className="loading loading-spinner loading-sm" /> : "Set price"}
+          <button className={`${BUTTON_SECONDARY} -ml-px shrink-0`} disabled={busy !== null} onClick={updatePrice}>
+            {busy === "price" ? "Saving…" : "Set price"}
           </button>
         </div>
-        <button className="btn btn-outline" disabled={busy !== null} onClick={toggleVisibility}>
-          {busy === "visibility" ? (
-            <span className="loading loading-spinner loading-sm" />
-          ) : file.isPublic ? (
-            "Make private"
-          ) : (
-            "Make public"
-          )}
+        <button className={BUTTON_SECONDARY} disabled={busy !== null} onClick={toggleVisibility}>
+          {busy === "visibility" ? "Saving…" : file.isPublic ? "Make it paid" : "Make it free"}
         </button>
       </div>
-    </div>
+    </section>
   );
 };
 

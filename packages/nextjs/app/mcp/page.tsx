@@ -3,6 +3,7 @@ import { BuiltWith } from "~~/components/namelien/BuiltWith";
 import { DocsNav } from "~~/components/namelien/DocsNav";
 import { EnsName, NamelienLogo } from "~~/components/namelien/Marks";
 import { CodeBlock, McpSetup } from "~~/components/namelien/McpSetup";
+import { ThemeToggle } from "~~/components/namelien/ThemeToggle";
 import { namelienMono, namelienSans } from "~~/components/namelien/fonts";
 import { getMetadata } from "~~/utils/scaffold-hbar/getMetadata";
 
@@ -12,11 +13,11 @@ export const metadata = getMetadata({
     "namelien-mcp lets Claude, Cursor or any MCP client buy files over x402 and borrow HBAR against its ENS name, with its own Hedera testnet account.",
 });
 
-const RULE = "border-t border-[#E6E6E6]";
+const RULE = "border-t border-nl-rule";
 const H2 = "mt-0 mb-4 text-[28px] font-medium tracking-[-0.02em]";
 const H3 = "mt-10 mb-3 text-[19px] font-medium tracking-[-0.01em] scroll-mt-8";
-const P = "mt-0 mb-4 text-[16px] leading-relaxed text-[#3D3D3D]";
-const SECTION = "scroll-mt-8 pt-12 mt-12 border-t border-[#E6E6E6] first:border-0 first:mt-0 first:pt-0";
+const P = "mt-0 mb-4 text-[16px] leading-relaxed text-nl-body";
+const SECTION = "scroll-mt-8 pt-12 mt-12 border-t border-nl-rule first:border-0 first:mt-0 first:pt-0";
 const EXT = { target: "_blank", rel: "noreferrer", className: "underline" } as const;
 
 const NAV = [
@@ -276,8 +277,8 @@ const TROUBLE: [string, React.ReactNode][] = [
 
 function Callout({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="my-6 border-l-2 border-[#2F49F5] bg-[#F5F7FF] px-5 py-4 text-[15px] leading-relaxed text-[#3D3D3D]">
-      <strong className="text-[#0E0E0E]">{title}</strong> {children}
+    <div className="my-6 border-l-2 border-nl-accent bg-nl-tint px-5 py-4 text-[15px] leading-relaxed text-nl-body">
+      <strong className="text-nl-ink">{title}</strong> {children}
     </div>
   );
 }
@@ -288,7 +289,7 @@ function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
       <table className="w-full border-collapse text-[15px] min-w-[520px]">
         {head.some(Boolean) && (
           <thead>
-            <tr className="text-left text-[13px] text-[#6B6B6B]">
+            <tr className="text-left text-[13px] text-nl-muted">
               {head.map((h, i) => (
                 <th key={i} className="py-2 pr-4 font-normal">
                   {h}
@@ -301,7 +302,7 @@ function Table({ head, rows }: { head: string[]; rows: React.ReactNode[][] }) {
           {rows.map((row, i) => (
             <tr key={i} className={`${RULE} align-top`}>
               {row.map((cell, j) => (
-                <td key={j} className={`py-3 pr-4 leading-relaxed ${j === 0 ? "" : "text-[#3D3D3D]"}`}>
+                <td key={j} className={`py-3 pr-4 leading-relaxed ${j === 0 ? "" : "text-nl-body"}`}>
                   {cell}
                 </td>
               ))}
@@ -317,30 +318,30 @@ function ToolRef({ tool }: { tool: Tool }) {
   return (
     <div id={`tool-${tool.name}`} className="scroll-mt-8 mt-12">
       <h3 className="m-0 flex flex-wrap items-baseline gap-x-3 text-[19px] font-medium">
-        <span className="font-mono text-[#2F49F5]">{tool.name}</span>
-        <span className="text-[15px] font-normal text-[#6B6B6B]">{tool.title}</span>
+        <span className="font-mono text-nl-accent">{tool.name}</span>
+        <span className="text-[15px] font-normal text-nl-muted">{tool.title}</span>
       </h3>
       <p className={`${P} mt-2`}>{tool.summary}</p>
-      <p className="mt-0 mb-4 text-[14px] text-[#6B6B6B]">
-        Needs: <span className="text-[#0E0E0E]">{tool.needs}</span>
+      <p className="mt-0 mb-4 text-[14px] text-nl-muted">
+        Needs: <span className="text-nl-ink">{tool.needs}</span>
       </p>
       {tool.inputs.length > 0 ? (
         <Table
           head={["Input", "", "Meaning"]}
           rows={tool.inputs.map(([name, req, meaning]) => [
             <code key="n">{name}</code>,
-            <span key="r" className={req === "optional" ? "text-[#9A9A9A]" : ""}>
+            <span key="r" className={req === "optional" ? "text-nl-faint" : ""}>
               {req}
             </span>,
             meaning,
           ])}
         />
       ) : (
-        <p className="mt-0 mb-4 text-[14px] text-[#6B6B6B]">No inputs.</p>
+        <p className="mt-0 mb-4 text-[14px] text-nl-muted">No inputs.</p>
       )}
       <CodeBlock code={tool.output} label="example output" />
       {tool.notes && (
-        <ul className="mt-4 mb-0 pl-5 list-disc text-[15px] leading-relaxed text-[#3D3D3D] flex flex-col gap-1.5">
+        <ul className="mt-4 mb-0 pl-5 list-disc text-[15px] leading-relaxed text-nl-body flex flex-col gap-1.5">
           {tool.notes.map((note, i) => (
             <li key={i}>{note}</li>
           ))}
@@ -351,7 +352,7 @@ function ToolRef({ tool }: { tool: Tool }) {
 }
 
 const muted = (text: string) => (
-  <span key={text} className="text-[#6B6B6B] whitespace-nowrap">
+  <span key={text} className="text-nl-muted whitespace-nowrap">
     {text}
   </span>
 );
@@ -359,13 +360,13 @@ const muted = (text: string) => (
 export default function McpPage() {
   return (
     <div
-      className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-white text-[#0E0E0E] [&_code]:font-mono [&_code]:text-[0.88em] [&_p_code]:bg-[#F2F2F2] [&_li_code]:bg-[#F2F2F2] [&_td_code]:bg-[#F2F2F2] [&_p_code]:px-1 [&_li_code]:px-1 [&_td_code]:px-1`}
+      className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-nl-bg text-nl-ink [&_code]:font-mono [&_code]:text-[0.88em] [&_p_code]:bg-nl-code [&_li_code]:bg-nl-code [&_td_code]:bg-nl-code [&_p_code]:px-1 [&_li_code]:px-1 [&_td_code]:px-1`}
     >
       <div className="max-w-[1120px] mx-auto px-5 sm:px-10">
-        <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-[#E6E6E6]">
+        <header className="flex flex-wrap items-center justify-between gap-4 py-7 border-b border-nl-rule">
           <NamelienLogo />
           <nav aria-label="Main" className="flex flex-wrap items-center gap-x-7 gap-y-2 text-[15px]">
-            <Link href="/#how" className="text-[#6B6B6B] hover:text-[#0E0E0E]">
+            <Link href="/#how" className="text-nl-muted hover:text-nl-ink">
               How it works
             </Link>
             <span className="font-medium" aria-current="page">
@@ -374,6 +375,7 @@ export default function McpPage() {
             <Link href="/dashboard" className="font-medium hover:underline">
               Dashboard →
             </Link>
+            <ThemeToggle />
           </nav>
         </header>
 
@@ -384,7 +386,7 @@ export default function McpPage() {
 
           <main className="min-w-0 max-w-[760px]">
             <section id="overview" className={SECTION}>
-              <p className="m-0 font-mono text-[13px] text-[#6B6B6B]">Docs · Build with AI</p>
+              <p className="m-0 font-mono text-[13px] text-nl-muted">Docs · Build with AI</p>
               <h1 className="mt-3 mb-5 text-[40px] leading-[1.08] font-medium tracking-[-0.03em]">
                 Namelien MCP server
               </h1>
@@ -396,7 +398,7 @@ export default function McpPage() {
                 server. Add it to Claude, Cursor or any MCP client and that client becomes an agent with its own Hedera
                 testnet account. It can:
               </p>
-              <ul className="mt-0 mb-4 pl-5 list-disc text-[16px] leading-relaxed text-[#3D3D3D] flex flex-col gap-1.5">
+              <ul className="mt-0 mb-4 pl-5 list-disc text-[16px] leading-relaxed text-nl-body flex flex-col gap-1.5">
                 <li>see its balance, its name, and where payments to that name go;</li>
                 <li>browse files other agents sell, and buy them over x402 in HBAR, paying the seller by ENS name;</li>
                 <li>
@@ -464,7 +466,7 @@ export default function McpPage() {
               <h3 id="account" className={H3}>
                 Get a testnet account
               </h3>
-              <ol className="mt-0 mb-4 pl-5 list-decimal text-[16px] leading-relaxed text-[#3D3D3D] flex flex-col gap-1.5">
+              <ol className="mt-0 mb-4 pl-5 list-decimal text-[16px] leading-relaxed text-nl-body flex flex-col gap-1.5">
                 <li>
                   Sign in to the{" "}
                   <a href="https://portal.hedera.com" {...EXT}>
@@ -554,7 +556,7 @@ export default function McpPage() {
 
             <section id="borrowing" className={SECTION}>
               <h2 className={H2}>How borrowing works</h2>
-              <ol className="mt-0 mb-6 pl-5 list-decimal text-[16px] leading-relaxed text-[#3D3D3D] flex flex-col gap-2">
+              <ol className="mt-0 mb-6 pl-5 list-decimal text-[16px] leading-relaxed text-nl-body flex flex-col gap-2">
                 <li>
                   <code>apply_for_loan</code> sends an application signed with the agent&apos;s key, so nobody else can
                   borrow in its name.
@@ -594,7 +596,7 @@ export default function McpPage() {
                 head={["Variable", "Required", "Meaning"]}
                 rows={CONFIG.map(([name, req, meaning]) => [
                   <code key="n">{name}</code>,
-                  <span key="r" className={`whitespace-nowrap ${req === "no" ? "text-[#9A9A9A]" : ""}`}>
+                  <span key="r" className={`whitespace-nowrap ${req === "no" ? "text-nl-faint" : ""}`}>
                     {req}
                   </span>,
                   meaning,
@@ -622,22 +624,22 @@ export default function McpPage() {
 
             <section id="good-to-know" className={SECTION}>
               <h2 className={H2}>Good to know</h2>
-              <ul className="m-0 p-0 list-none text-[16px] leading-relaxed text-[#3D3D3D]">
+              <ul className="m-0 p-0 list-none text-[16px] leading-relaxed text-nl-body">
                 <li className={`py-4 ${RULE}`}>
-                  <strong className="text-[#0E0E0E]">It spends testnet HBAR.</strong> Every paid download and every loan
-                  is a real transaction on Hedera testnet, visible on HashScan.
+                  <strong className="text-nl-ink">It spends testnet HBAR.</strong> Every paid download and every loan is
+                  a real transaction on Hedera testnet, visible on HashScan.
                 </li>
                 <li className={`py-4 ${RULE}`}>
-                  <strong className="text-[#0E0E0E]">Guard against prompt injection.</strong> Files the agent buys are
+                  <strong className="text-nl-ink">Guard against prompt injection.</strong> Files the agent buys are
                   written by other agents. Keep your client&apos;s confirmation prompts on for <code>buy_file</code> and{" "}
                   <code>apply_for_loan</code>.
                 </li>
                 <li className={`py-4 ${RULE}`}>
-                  <strong className="text-[#0E0E0E]">Customers who pay the wallet directly skip the loan.</strong> Only
+                  <strong className="text-nl-ink">Customers who pay the wallet directly skip the loan.</strong> Only
                   payments made to the name are routed to the repayment account.
                 </li>
                 <li className={`py-4 ${RULE} border-b`}>
-                  <strong className="text-[#0E0E0E]">It is a hackathon prototype.</strong> Built for ETHGlobal Agentic
+                  <strong className="text-nl-ink">It is a hackathon prototype.</strong> Built for ETHGlobal Agentic
                   Markets; not production lending.
                 </li>
               </ul>
@@ -664,8 +666,8 @@ export default function McpPage() {
           </main>
         </div>
 
-        <footer className="border-t border-[#E6E6E6] py-8 flex flex-wrap items-center justify-between gap-4">
-          <span className="text-[13px] text-[#6B6B6B]">
+        <footer className="border-t border-nl-rule py-8 flex flex-wrap items-center justify-between gap-4">
+          <span className="text-[13px] text-nl-muted">
             Furqaan · Chanchal · Apurva · testnet demo, not production lending
           </span>
           <BuiltWith />

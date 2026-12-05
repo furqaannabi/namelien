@@ -161,3 +161,59 @@
     opacity: 1;
   }
 }
+
+/* Namelien's own pages (landing, dashboard, docs, marketplace): one palette, light and dark.
+   Pages use these as Tailwind colours, e.g. bg-nl-bg, text-nl-muted, border-nl-rule. */
+:root {
+  --nl-bg: #ffffff;
+  --nl-ink: #0e0e0e;
+  --nl-body: #3d3d3d;
+  --nl-muted: #6b6b6b;
+  --nl-faint: #9a9a9a;
+  --nl-rule: #e6e6e6;
+  --nl-rule-strong: #bdbdbd;
+  --nl-panel: #fafafa;
+  --nl-code: #f2f2f2;
+  --nl-tint: #f5f7ff;
+  --nl-accent: #2f49f5;
+  --nl-accent-fill: #2f49f5;
+  --nl-accent-hover: #2238d4;
+  --nl-danger: #b42318;
+  --nl-good: #067647;
+}
+
+[data-theme="dark"] {
+  --nl-bg: #0c0c0d;
+  --nl-ink: #f2f2f2;
+  --nl-body: #c4c4c6;
+  --nl-muted: #8e8e93;
+  --nl-faint: #66666b;
+  --nl-rule: #26262a;
+  --nl-rule-strong: #45454b;
+  --nl-panel: #141416;
+  --nl-code: #1e1e21;
+  --nl-tint: #12162b;
+  --nl-accent: #8193ff;
+  --nl-accent-fill: #3b55ff;
+  --nl-accent-hover: #2f49f5;
+  --nl-danger: #ff8a7f;
+  --nl-good: #4ade80;
+}
+
+@theme inline {
+  --color-nl-bg: var(--nl-bg);
+  --color-nl-ink: var(--nl-ink);
+  --color-nl-body: var(--nl-body);
+  --color-nl-muted: var(--nl-muted);
+  --color-nl-faint: var(--nl-faint);
+  --color-nl-rule: var(--nl-rule);
+  --color-nl-rule-strong: var(--nl-rule-strong);
+  --color-nl-panel: var(--nl-panel);
+  --color-nl-code: var(--nl-code);
+  --color-nl-tint: var(--nl-tint);
+  --color-nl-accent: var(--nl-accent);
+  --color-nl-accent-fill: var(--nl-accent-fill);
+  --color-nl-accent-hover: var(--nl-accent-hover);
+  --color-nl-danger: var(--nl-danger);
+  --color-nl-good: var(--nl-good);
+}

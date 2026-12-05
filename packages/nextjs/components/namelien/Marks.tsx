@@ -5,7 +5,15 @@ import Link from "next/link";
 export function NamelienLogo() {
   return (
     <Link href="/" className="inline-flex items-center gap-2.5 font-mono font-medium text-[15px]">
-      <Image src="/namelien-icon.svg" alt="" aria-hidden="true" width={26} height={26} priority />
+      <Image
+        src="/namelien-icon.svg"
+        alt=""
+        aria-hidden="true"
+        width={26}
+        height={26}
+        priority
+        className="dark:outline dark:outline-1 dark:outline-nl-rule-strong"
+      />
       namelien.eth
     </Link>
   );
@@ -38,7 +46,15 @@ export function HederaId({ children }: { children: React.ReactNode }) {
         aria-hidden="true"
         width={1200}
         height={1200}
-        className="h-[1.05em] w-auto self-center shrink-0"
+        className="h-[1.05em] w-auto self-center shrink-0 dark:hidden"
+      />
+      <Image
+        src="/Hedera-Icon-White.svg"
+        alt=""
+        aria-hidden="true"
+        width={1200}
+        height={1200}
+        className="h-[1.05em] w-auto self-center shrink-0 hidden dark:block"
       />
       {children}
     </span>

@@ -38,8 +38,8 @@ export function DocsNav({ groups }: { groups: readonly DocsNavGroup[] }) {
     <nav aria-label="Docs" className="sticky top-8 flex flex-col gap-7">
       {groups.map(({ group, items }) => (
         <div key={group}>
-          <p className="m-0 mb-2.5 font-mono text-[12px] text-[#6B6B6B]">{group}</p>
-          <ul className="m-0 p-0 list-none flex flex-col text-[14px] border-l border-[#E6E6E6]">
+          <p className="m-0 mb-2.5 font-mono text-[12px] text-nl-muted">{group}</p>
+          <ul className="m-0 p-0 list-none flex flex-col text-[14px] border-l border-nl-rule">
             {items.map(([id, label]) => {
               const current = id === active;
               return (
@@ -50,8 +50,8 @@ export function DocsNav({ groups }: { groups: readonly DocsNavGroup[] }) {
                     onClick={() => setActive(id)}
                     className={`block -ml-px pl-3 py-1 border-l-2 ${
                       current
-                        ? "border-[#2F49F5] text-[#2F49F5] font-medium"
-                        : "border-transparent text-[#3D3D3D] hover:text-[#0E0E0E] hover:border-[#BDBDBD]"
+                        ? "border-nl-accent text-nl-accent font-medium"
+                        : "border-transparent text-nl-body hover:text-nl-ink hover:border-nl-rule-strong"
                     }`}
                   >
                     {label}

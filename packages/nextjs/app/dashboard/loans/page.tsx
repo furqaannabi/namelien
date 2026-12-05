@@ -39,19 +39,19 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
     <>
       <section className="pt-18 pb-10">
         <h1 className="text-[44px] font-medium tracking-[-0.02em] m-0">Loans</h1>
-        <p className="mt-3 text-[17px] leading-normal text-[#6B6B6B] max-w-[560px]">
+        <p className="mt-3 text-[17px] leading-normal text-nl-muted max-w-[560px]">
           The underwriter decides. You approve anything over {formatHbar(HUMAN_APPROVAL_ABOVE_TINYBAR)} HBAR.
         </p>
       </section>
 
       {!loans.ok ? (
-        <p className="border-t border-[#0E0E0E] py-6 text-[15px] text-[#6B6B6B]">
+        <p className="border-t border-nl-ink py-6 text-[15px] text-nl-muted">
           Loans unavailable: {loans.error}. Start it with <span className="font-mono">yarn agents:dev</span>.
         </p>
       ) : (
         <>
-          <section aria-labelledby="wait-h" className="border-t border-[#0E0E0E] pt-6 pb-8">
-            <h2 id="wait-h" className="text-[15px] font-medium mb-5 text-[#2F49F5]">
+          <section aria-labelledby="wait-h" className="border-t border-nl-ink pt-6 pb-8">
+            <h2 id="wait-h" className="text-[15px] font-medium mb-5 text-nl-accent">
               Waiting for you
             </h2>
             {awaitingApproval(loans.value.loans, now).map(loan => (
@@ -60,7 +60,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                   <div className="text-[26px] font-medium tracking-[-0.01em]">
                     {formatHbar(loan.amountTinybar)} HBAR to <EnsName name={loan.request.borrowerName} />
                   </div>
-                  <p className="mt-2 mb-0 text-[15px] text-[#6B6B6B]">
+                  <p className="mt-2 mb-0 text-[15px] text-nl-muted">
                     Fee {formatHbar(loan.feeTinybar)} HBAR · limit {formatHbar(loan.creditLimitTinybar)} HBAR ·{" "}
                     <span className="font-mono">{loan.id}</span> · expires{" "}
                     {new Date(loan.expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })} unless
@@ -78,11 +78,11 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
               </div>
             ))}
             {awaitingApproval(loans.value.loans, now).length === 0 && (
-              <p className="m-0 text-[15px] text-[#6B6B6B]">Nothing to approve.</p>
+              <p className="m-0 text-[15px] text-nl-muted">Nothing to approve.</p>
             )}
           </section>
 
-          <section aria-labelledby="hist-h" className="border-t border-[#E6E6E6] pt-6">
+          <section aria-labelledby="hist-h" className="border-t border-nl-rule pt-6">
             <div className="flex flex-wrap justify-between items-baseline gap-4 mb-2">
               <h2 id="hist-h" className="text-[15px] font-medium m-0">
                 History
@@ -94,7 +94,7 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                     href={f.key === "all" ? "/dashboard/loans" : `/dashboard/loans?show=${f.key}`}
                     aria-current={filter === f.key ? "true" : undefined}
                     className={`inline-flex items-center min-h-9 px-3 text-sm ${
-                      filter === f.key ? "underline underline-offset-[6px]" : "text-[#6B6B6B] hover:text-[#0E0E0E]"
+                      filter === f.key ? "underline underline-offset-[6px]" : "text-nl-muted hover:text-nl-ink"
                     }`}
                   >
                     {f.label}
@@ -108,25 +108,25 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                 return (
                   <li
                     key={loan.id}
-                    className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-x-6 gap-y-2 items-baseline py-[18px] border-b border-[#E6E6E6] text-[15px]"
+                    className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-x-6 gap-y-2 items-baseline py-[18px] border-b border-nl-rule text-[15px]"
                   >
                     <Link href={`/dashboard/loans/${encodeURIComponent(loan.id)}`} className="hover:underline">
                       {loan.status === "denied"
                         ? formatHbar(loan.request.amountTinybar)
                         : formatHbar(loan.amountTinybar)}{" "}
                       HBAR{" "}
-                      <span className="text-[#6B6B6B]">
+                      <span className="text-nl-muted">
                         to <EnsName name={label(loan.request.borrowerName)} />
                       </span>
                     </Link>
-                    <span className={MUTED.has(loan.status) ? "text-[#6B6B6B]" : ""}>{statusLabel(loan.status)}</span>
-                    <span className="text-[#6B6B6B]">
+                    <span className={MUTED.has(loan.status) ? "text-nl-muted" : ""}>{statusLabel(loan.status)}</span>
+                    <span className="text-nl-muted">
                       {loan.status === "disbursed"
                         ? `Owes ${formatHbar(loan.outstandingTinybar)} with fee`
                         : firstSentence(loan, loans.value.events)}{" "}
                       <Link
                         href={`/dashboard/loans/${encodeURIComponent(loan.id)}`}
-                        className="text-[#0E0E0E] whitespace-nowrap hover:underline"
+                        className="text-nl-ink whitespace-nowrap hover:underline"
                       >
                         Why →
                       </Link>
@@ -136,19 +136,19 @@ export default async function LoansPage({ searchParams }: { searchParams: Promis
                         href={hashscanTransaction(audit.hcs.transactionId)}
                         target="_blank"
                         rel="noreferrer"
-                        className="font-mono text-[13px] text-[#6B6B6B] sm:text-right hover:underline"
+                        className="font-mono text-[13px] text-nl-muted sm:text-right hover:underline"
                       >
                         <HederaId>HCS #{audit.hcs.sequenceNumber} ↗</HederaId>
                       </a>
                     ) : (
-                      <span className="font-mono text-[13px] text-[#6B6B6B] sm:text-right">Not on HCS yet</span>
+                      <span className="font-mono text-[13px] text-nl-muted sm:text-right">Not on HCS yet</span>
                     )}
                   </li>
                 );
               })}
             </ul>
             {loanHistory(loans.value.loans, filter, now).length === 0 && (
-              <p className="m-0 py-[18px] text-[15px] text-[#6B6B6B]">Nothing here yet.</p>
+              <p className="m-0 py-[18px] text-[15px] text-nl-muted">Nothing here yet.</p>
             )}
           </section>
         </>

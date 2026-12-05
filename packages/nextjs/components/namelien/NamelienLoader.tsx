@@ -9,12 +9,12 @@ export function NamelienLoader({ label = "Reading namelien.eth" }: { label?: str
         {[0, 1, 2].map(i => (
           <span
             key={i}
-            className="size-2.5 bg-[#2F49F5] motion-safe:animate-[namelien-step_1.2s_ease-in-out_infinite]"
+            className="size-2.5 bg-nl-accent-fill motion-safe:animate-[namelien-step_1.2s_ease-in-out_infinite]"
             style={{ animationDelay: `${i * 0.2}s` }}
           />
         ))}
       </div>
-      <span className="font-mono text-[13px] text-[#6B6B6B]">{label}…</span>
+      <span className="font-mono text-[13px] text-nl-muted">{label}…</span>
     </div>
   );
 }

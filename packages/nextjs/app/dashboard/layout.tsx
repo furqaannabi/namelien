@@ -16,11 +16,11 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const toApprove = loans.ok ? awaitingApproval(loans.value.loans, Date.now()).length : 0;
 
   return (
-    <div className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-white text-[#0E0E0E]`}>
+    <div className={`${namelienSans.className} ${namelienMono.variable} min-h-screen bg-nl-bg text-nl-ink`}>
       <div className="max-w-[1120px] mx-auto px-5 sm:px-10">
         <DashboardNav toApprove={toApprove} renderedAt={new Date().toISOString()} />
         <div className="pb-20">{children}</div>
-        <footer className="border-t border-[#E6E6E6] py-6">
+        <footer className="border-t border-nl-rule py-6">
           <BuiltWith />
         </footer>
       </div>

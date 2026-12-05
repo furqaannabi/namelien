@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { NextPage } from "next";
 import { type Address, type Hex, toHex } from "viem";
 import { ArrowUpTrayIcon } from "@heroicons/react/24/outline";
+import { BUTTON_PRIMARY, HINT, INPUT, LABEL } from "~~/components/namelien/ui";
 import {
   FILE_REGISTRY_ABI,
   computeFileId,
@@ -154,115 +156,148 @@ const UploadFile: NextPage = () => {
   };
 
   return (
-    <div className="flex flex-col grow w-full max-w-2xl mx-auto px-5 py-10">
-      <h1 className="text-3xl font-bold m-0 mb-1">Upload a file</h1>
-      <p className="text-base-content/60 m-0 mb-8">
-        Files go to private storage. You register pricing and visibility on-chain; private files are paid per download.
-      </p>
+    <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_300px] gap-x-14 gap-y-10 items-start">
+      <div className="min-w-0 max-w-[640px]">
+        <h1 className="m-0 text-[40px] sm:text-[48px] leading-[1.05] font-medium tracking-[-0.03em]">Sell a file</h1>
+        <p className="mt-4 mb-10 text-[17px] leading-relaxed text-nl-body">
+          The file goes to private storage; only its hash and terms go on-chain. Buyers pay per download over x402.
+        </p>
 
-      {!registryAddress && (
-        <div className="alert alert-warning mb-6">
-          <span>
-            FileRegistry is not deployed on {targetNetwork.name}. Run <code>yarn deploy</code> (or set{" "}
-            <code>NEXT_PUBLIC_FILE_REGISTRY_ADDRESS</code>) and reload.
-          </span>
-        </div>
-      )}
-
-      <div className="bg-base-100 border border-base-300 rounded-2xl p-6 flex flex-col gap-5">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">File</span>
-          <input
-            type="file"
-            className="file-input file-input-bordered w-full"
-            onChange={e => handleFile(e.target.files?.[0] ?? null)}
-          />
-        </label>
-
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Display name</span>
-          <input
-            type="text"
-            className="input input-bordered w-full"
-            placeholder="my-dataset.csv"
-            value={name}
-            onChange={e => setName(e.target.value)}
-          />
-        </label>
-
-        <div className="flex items-center justify-between">
-          <div>
-            <span className="text-sm font-medium">Visibility</span>
-            <p className="text-xs text-base-content/50 m-0">
-              {isPublic ? "Anyone can download for free." : "Buyers pay per download."}
-            </p>
+        {!registryAddress && (
+          <div className="mb-8 border-l-2 border-nl-danger bg-nl-panel px-5 py-4 text-[15px] text-nl-body">
+            FileRegistry is not deployed on {targetNetwork.name}. Run <code className="font-mono">yarn deploy</code> (or
+            set <code className="font-mono">NEXT_PUBLIC_FILE_REGISTRY_ADDRESS</code>) and reload.
           </div>
-          <label className="flex items-center gap-2 cursor-pointer">
-            <span className="text-sm">{isPublic ? "Public" : "Private"}</span>
-            <input
-              type="checkbox"
-              className="toggle toggle-primary"
-              checked={!isPublic}
-              onChange={e => setIsPublic(!e.target.checked)}
-            />
-          </label>
-        </div>
+        )}
 
-        {!isPublic && (
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Price per download (HBAR)</span>
+        <div className="flex flex-col gap-7">
+          <Field label="File">
+            <input
+              type="file"
+              className="w-full text-[14px] text-nl-muted border border-dashed border-nl-rule-strong p-4 file:mr-4 file:min-h-9 file:px-4 file:border file:border-nl-rule file:bg-nl-bg file:text-nl-ink file:text-[14px] file:cursor-pointer"
+              onChange={e => handleFile(e.target.files?.[0] ?? null)}
+            />
+          </Field>
+
+          <Field label="Name buyers see">
             <input
               type="text"
-              inputMode="decimal"
-              className={`input input-bordered w-full ${priceError ? "input-error" : ""}`}
-              value={priceHbar}
-              onChange={e => setPriceHbar(e.target.value)}
+              className={INPUT}
+              placeholder="my-dataset.csv"
+              value={name}
+              onChange={e => setName(e.target.value)}
             />
-            {priceError && <span className="text-xs text-error">{priceError}</span>}
-            <span className="text-xs text-base-content/50">
-              Tip: there is no &quot;only me&quot; option — make a file effectively private by pricing it very high.
-            </span>
-          </label>
-        )}
+          </Field>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Payout account (receives payments)</span>
-          <input
-            type="text"
-            className="input input-bordered w-full"
-            placeholder={hederaAccountId ?? "0.0.1234"}
-            value={payTo}
-            onChange={e => setPayTo(e.target.value)}
-          />
-          <span className="text-xs text-base-content/50">
-            {hederaAccountId
-              ? `Defaults to your account ${hederaAccountId}, or enter your name.namelien.eth`
-              : "Your Hedera account id (0.0.x) or name.namelien.eth"}
-          </span>
-        </label>
+          <fieldset className="m-0 p-0 border-0">
+            <legend className={`${LABEL} mb-2`}>Who can download</legend>
+            <div className="grid grid-cols-2 border border-nl-rule">
+              {[
+                { free: true, title: "Anyone, free", hint: "No payment" },
+                { free: false, title: "Buyers who pay", hint: "x402, per download" },
+              ].map(option => {
+                const selected = isPublic === option.free;
+                return (
+                  <button
+                    key={option.title}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setIsPublic(option.free)}
+                    className={`text-left px-4 py-3 first:border-r border-nl-rule ${
+                      selected ? "bg-nl-tint outline-2 outline-nl-accent -outline-offset-2" : "hover:bg-nl-panel"
+                    }`}
+                  >
+                    <span className="block text-[15px] font-medium">{option.title}</span>
+                    <span className="block text-[13px] text-nl-muted">{option.hint}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
 
-        <button className="btn btn-primary gap-2" disabled={!canSubmit} onClick={handleSubmit}>
-          {busy ? <span className="loading loading-spinner loading-sm" /> : <ArrowUpTrayIcon className="h-4 w-4" />}
-          {busy ? "Working…" : "Upload & register"}
-        </button>
-        {!isConnected && (
-          <span className="text-xs text-center text-base-content/50">
-            Connect HashPack in the header to register files.
-          </span>
-        )}
-        {isConnected && !hasHederaSession && (
-          <span className="text-xs text-center text-warning">
-            Reconnect HashPack to approve native Hedera signing for registration.
-          </span>
-        )}
-        {isConnected && hasHederaSession && !ownerEvmAddress && !resolvingEvmAddress && (
-          <span className="text-xs text-center text-warning">
-            This account has no EVM alias on {targetNetwork.name}. Use an ECDSA testnet account.
-          </span>
-        )}
+          {!isPublic && (
+            <Field
+              label="Price per download (HBAR)"
+              hint={
+                priceError
+                  ? undefined
+                  : 'There is no "only me" option: make a file effectively private by pricing it high.'
+              }
+            >
+              <input
+                type="text"
+                inputMode="decimal"
+                className={`${INPUT} ${priceError ? "border-nl-danger" : ""}`}
+                value={priceHbar}
+                onChange={e => setPriceHbar(e.target.value)}
+              />
+              {priceError && <span className="text-[13px] text-nl-danger">{priceError}</span>}
+            </Field>
+          )}
+
+          <Field
+            label="Paid to"
+            hint={
+              hederaAccountId
+                ? `Defaults to your account ${hederaAccountId}. Enter your name.namelien.eth to be paid through your name.`
+                : "A Hedera account (0.0.x) or a name like you.namelien.eth."
+            }
+          >
+            <input
+              type="text"
+              className={`${INPUT} font-mono text-[14px]`}
+              placeholder={hederaAccountId ?? "0.0.1234 or you.namelien.eth"}
+              value={payTo}
+              onChange={e => setPayTo(e.target.value)}
+            />
+          </Field>
+
+          <div className="flex flex-col gap-3 pt-2">
+            <button className={BUTTON_PRIMARY} disabled={!canSubmit} onClick={handleSubmit}>
+              <ArrowUpTrayIcon className="size-4" />
+              {busy ? "Working…" : "Upload and register"}
+            </button>
+            {!isConnected && <p className={`${HINT} m-0`}>Connect HashPack at the top to register files.</p>}
+            {isConnected && !hasHederaSession && (
+              <p className="m-0 text-[13px] text-nl-danger">Reconnect HashPack to approve native Hedera signing.</p>
+            )}
+            {isConnected && hasHederaSession && !ownerEvmAddress && !resolvingEvmAddress && (
+              <p className="m-0 text-[13px] text-nl-danger">
+                This account has no EVM alias on {targetNetwork.name}. Use an ECDSA testnet account.
+              </p>
+            )}
+          </div>
+        </div>
       </div>
+
+      <aside className="border border-nl-rule p-6 text-[14px] leading-relaxed text-nl-body">
+        <h2 className="m-0 mb-4 text-[16px] font-medium text-nl-ink">What happens</h2>
+        <ol className="m-0 pl-5 list-decimal flex flex-col gap-2.5">
+          <li>The file is uploaded to private storage through a short-lived link.</li>
+          <li>HashPack asks you to sign one FileRegistry transaction with its hash, price and payee.</li>
+          <li>It appears in the marketplace. Each paid download settles in HBAR to the payee.</li>
+        </ol>
+        <p className="mt-5 mb-0 pt-5 border-t border-nl-rule">
+          Paid to a <span className="font-mono text-[0.92em]">*.namelien.eth</span> name, your sales count as revenue
+          you can{" "}
+          <Link href="/mcp#borrowing" className="underline">
+            borrow against
+          </Link>
+          .
+        </p>
+      </aside>
     </div>
   );
 };
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <label className="flex flex-col gap-2">
+      <span className={LABEL}>{label}</span>
+      {children}
+      {hint && <span className={HINT}>{hint}</span>}
+    </label>
+  );
+}
 
 export default UploadFile;

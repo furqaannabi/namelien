@@ -41,7 +41,7 @@ export function ApproveForm({ loanId, decisionHash }: { loanId: string; decision
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="min-h-11 px-6 bg-[#2F49F5] text-white text-[15px] font-medium cursor-pointer hover:bg-[#2238D4]"
+        className="min-h-11 px-6 bg-nl-accent-fill text-white text-[15px] font-medium cursor-pointer hover:bg-nl-accent-hover"
       >
         Approve
       </button>
@@ -49,7 +49,7 @@ export function ApproveForm({ loanId, decisionHash }: { loanId: string; decision
 
   return (
     <form onSubmit={approve} className="flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1.5 text-sm text-[#6B6B6B]">
+      <label className="flex flex-col gap-1.5 text-sm text-nl-muted">
         Approval token
         <input
           type="password"
@@ -58,25 +58,25 @@ export function ApproveForm({ loanId, decisionHash }: { loanId: string; decision
           minLength={32}
           value={token}
           onChange={event => setToken(event.target.value)}
-          className="min-h-11 w-72 px-3 border border-[#CFCFCF] text-[#0E0E0E] font-mono text-sm focus:outline-2 focus:outline-[#2F49F5]"
+          className="min-h-11 w-72 px-3 border border-nl-rule-strong text-nl-ink font-mono text-sm focus:outline-2 focus:outline-nl-accent"
         />
       </label>
       <button
         type="button"
         onClick={() => setOpen(false)}
-        className="min-h-11 px-5 border border-[#E6E6E6] bg-white text-[15px] cursor-pointer"
+        className="min-h-11 px-5 border border-nl-rule bg-nl-bg text-[15px] cursor-pointer"
       >
         Cancel
       </button>
       <button
         type="submit"
         disabled={busy}
-        className="min-h-11 px-6 bg-[#2F49F5] text-white text-[15px] font-medium cursor-pointer disabled:opacity-60"
+        className="min-h-11 px-6 bg-nl-accent-fill text-white text-[15px] font-medium cursor-pointer disabled:opacity-60"
       >
         {busy ? "Approving…" : "Confirm"}
       </button>
       {error && (
-        <p role="alert" className="basis-full m-0 text-sm text-[#B42318]">
+        <p role="alert" className="basis-full m-0 text-sm text-nl-danger">
           {error}
         </p>
       )}

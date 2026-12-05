@@ -14,10 +14,10 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
     <button
       type="button"
       onClick={copy}
-      className={`shrink-0 px-2.5 py-1 font-mono text-[12px] border bg-white ${
+      className={`shrink-0 px-2.5 py-1 font-mono text-[12px] border bg-nl-bg ${
         copied
-          ? "text-[#2F49F5] border-[#2F49F5]"
-          : "text-[#6B6B6B] border-[#E6E6E6] hover:text-[#0E0E0E] hover:border-[#BDBDBD]"
+          ? "text-nl-accent border-nl-accent"
+          : "text-nl-muted border-nl-rule hover:text-nl-ink hover:border-nl-rule-strong"
       }`}
       aria-label={label ? `Copy ${label}` : `Copy: ${code}`}
     >
@@ -27,21 +27,21 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
   // A one-line prompt: a quiet card with the copy button beside it.
   if (!label)
     return (
-      <div className="flex items-center gap-4 border border-[#E6E6E6] bg-[#FAFAFA] pl-4 pr-2.5 py-2.5 hover:border-[#BDBDBD]">
-        <span className="text-[15px] text-[#0E0E0E] flex-1 min-w-0">{code}</span>
+      <div className="flex items-center gap-4 border border-nl-rule bg-nl-panel pl-4 pr-2.5 py-2.5 hover:border-nl-rule-strong">
+        <span className="text-[15px] text-nl-ink flex-1 min-w-0">{code}</span>
         {button}
       </div>
     );
   return (
-    <div className="border border-[#E6E6E6] bg-[#FAFAFA]">
-      <div className="flex items-center justify-between gap-4 pl-4 pr-2.5 py-2 border-b border-[#E6E6E6] bg-white">
-        <span className="font-mono text-[12px] text-[#6B6B6B]">{label}</span>
+    <div className="border border-nl-rule bg-nl-panel">
+      <div className="flex items-center justify-between gap-4 pl-4 pr-2.5 py-2 border-b border-nl-rule bg-nl-bg">
+        <span className="font-mono text-[12px] text-nl-muted">{label}</span>
         {button}
       </div>
-      <pre className="m-0 px-4 py-4 overflow-x-auto font-mono text-[13px] leading-[1.75] whitespace-pre text-[#0E0E0E]">
+      <pre className="m-0 px-4 py-4 overflow-x-auto font-mono text-[13px] leading-[1.75] whitespace-pre text-nl-ink">
         {code.split(/(<[^>]+>)/).map((part, i) =>
           part.startsWith("<") ? (
-            <span key={i} className="text-[#2F49F5]">
+            <span key={i} className="text-nl-accent">
               {part}
             </span>
           ) : (
@@ -138,7 +138,7 @@ export function McpSetup() {
   const client = CLIENTS.find(c => c.id === active) ?? CLIENTS[0];
   return (
     <div>
-      <div role="tablist" aria-label="MCP client" className="flex gap-x-1 overflow-x-auto border-b border-[#E6E6E6]">
+      <div role="tablist" aria-label="MCP client" className="flex gap-x-1 overflow-x-auto border-b border-nl-rule">
         {CLIENTS.map(c => (
           <button
             key={c.id}
@@ -150,8 +150,8 @@ export function McpSetup() {
             onClick={() => setActive(c.id)}
             className={`shrink-0 whitespace-nowrap px-4 py-3 text-[15px] border-b-2 ${
               c.id === active
-                ? "border-[#2F49F5] text-[#0E0E0E] font-medium"
-                : "border-transparent text-[#6B6B6B] hover:text-[#0E0E0E]"
+                ? "border-nl-accent text-nl-ink font-medium"
+                : "border-transparent text-nl-muted hover:text-nl-ink"
             }`}
           >
             {c.label}
@@ -166,8 +166,8 @@ export function McpSetup() {
                 {step}
               </li>
             ) : (
-              <li key={i} className="flex gap-4 text-[16px] leading-relaxed text-[#3D3D3D]">
-                <span className="shrink-0 w-6 h-6 mt-0.5 grid place-items-center border border-[#2F49F5] text-[#2F49F5] font-mono text-[12px]">
+              <li key={i} className="flex gap-4 text-[16px] leading-relaxed text-nl-body">
+                <span className="shrink-0 w-6 h-6 mt-0.5 grid place-items-center border border-nl-accent text-nl-accent font-mono text-[12px]">
                   {n}
                 </span>
                 <span>{step}</span>

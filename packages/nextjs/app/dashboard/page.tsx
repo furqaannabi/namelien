@@ -26,17 +26,17 @@ export default async function NamesPage() {
     <>
       <section className="pt-18 pb-10">
         <h1 className="text-[44px] font-medium tracking-[-0.02em] m-0">Names</h1>
-        <p className="mt-3 text-[17px] leading-normal text-[#6B6B6B] max-w-[560px]">
+        <p className="mt-3 text-[17px] leading-normal text-nl-muted max-w-[560px]">
           While a loan is open, a borrower&apos;s name sends its customers&apos; payments to Namelien.
         </p>
       </section>
 
-      <ul className="border-t border-[#0E0E0E] list-none m-0 p-0">
+      <ul className="border-t border-nl-ink list-none m-0 p-0">
         {rows.map(({ name, borrower }) => (
           <li key={name}>
             <Link
               href={`/dashboard/names/${name}`}
-              className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-x-8 gap-y-3 items-baseline py-7 border-b border-[#E6E6E6] hover:bg-[#FAFAFA] group"
+              className="grid grid-cols-1 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto] gap-x-8 gap-y-3 items-baseline py-7 border-b border-nl-rule hover:bg-nl-panel group"
             >
               <span className="text-[26px] font-medium tracking-[-0.01em]">
                 <EnsName name={name} />
@@ -47,31 +47,30 @@ export default async function NamesPage() {
                     <LockMark locked={borrower.value.paymentLocked} />
                     {borrower.value.paymentLocked ? "Locked to Namelien" : "Not locked"}
                   </span>
-                  <span className="text-[15px] text-[#6B6B6B]">
-                    Owes{" "}
-                    <span className="text-[#0E0E0E]">{loans.ok ? formatHbar(owedTinybar(loanList, name)) : "—"}</span> ·
-                    income-based limit {formatHbar(creditLimitTinybar(borrower.value, loanList))} HBAR
+                  <span className="text-[15px] text-nl-muted">
+                    Owes <span className="text-nl-ink">{loans.ok ? formatHbar(owedTinybar(loanList, name)) : "—"}</span>{" "}
+                    · income-based limit {formatHbar(creditLimitTinybar(borrower.value, loanList))} HBAR
                   </span>
                 </>
               ) : (
-                <span className="text-[15px] text-[#6B6B6B] col-span-2">
+                <span className="text-[15px] text-nl-muted col-span-2">
                   {borrower.ok ? "Not issued under namelien.eth" : `Can't read this name: ${borrower.error}`}
                 </span>
               )}
-              <span className="text-[15px] text-[#6B6B6B] sm:text-right group-hover:text-[#0E0E0E]">Open →</span>
+              <span className="text-[15px] text-nl-muted sm:text-right group-hover:text-nl-ink">Open →</span>
             </Link>
           </li>
         ))}
       </ul>
 
       {names.length === 0 && (
-        <p className="py-7 text-[15px] text-[#6B6B6B]">
+        <p className="py-7 text-[15px] text-nl-muted">
           No borrower names yet. Issue one with <span className="font-mono">npm --prefix ens run issue</span>, then add
           it to <span className="font-mono">NAMELIEN_DASHBOARD_NAMES</span>.
         </p>
       )}
 
-      <p className="font-mono mt-10 text-[13px] text-[#6B6B6B]">
+      <p className="font-mono mt-10 text-[13px] text-nl-muted">
         {loans.ok
           ? `${formatHbar(owedTinybar(loanList))} HBAR lent of the ${formatHbar(POOL_LIMIT_TINYBAR)} HBAR pool limit`
           : `Loans unavailable: ${loans.error}`}
