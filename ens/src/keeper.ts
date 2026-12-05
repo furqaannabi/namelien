@@ -37,6 +37,9 @@ export type NameView = {
   accountId?: string; // eth.namelien.hedera-account: the borrower's own account
   routeAccountId?: string; // the Hedera address record: where customers pay
   savedRepaymentAccountId?: string; // eth.namelien.repayment-account
+  // When the newest route or permission change was mined (ms since epoch).
+  // Read from the chain, so a re-lock's hold survives a keeper restart.
+  lastChangeAt?: number;
 };
 
 export type Decision =
@@ -158,8 +161,9 @@ export function createKeeper(deps: KeeperDeps) {
   const log =
     deps.log ?? ((line: string) => console.log(`[namelien-keeper] ${line}`));
   const now = deps.now ?? Date.now;
-  // When each name was last locked through POST /lock. Kept in memory: after a
-  // restart, lock the name again before applying.
+  // When each name was last asked to lock through POST /lock. A lock that
+  // writes is also on the chain (view.lastChangeAt); this covers a name that
+  // was still locked, so the request wrote nothing.
   const lockedAt = new Map<string, number>();
   // One write at a time: sweeps and lock requests share one key and nonce.
   let queue: Promise<unknown> = Promise.resolve();
@@ -179,11 +183,12 @@ export function createKeeper(deps: KeeperDeps) {
       if (!view) return { name, reason: "not issued" };
       const decision = releaseDecision(view, book, now());
       if (!decision.release) return { name, reason: decision.reason };
-      const held = now() - (lockedAt.get(name) ?? -Infinity);
+      const lockedSince = Math.max(lockedAt.get(name) ?? -Infinity, view.lastChangeAt ?? -Infinity);
+      const held = now() - lockedSince;
       if (held < RELOCK_HOLD_MS)
         return {
           name,
-          reason: `locked again ${Math.round(held / 1000)} s ago, for a new loan`,
+          reason: `locked ${Math.round(held / 1000)} s ago; held ${RELOCK_HOLD_MS / 60_000} min for a new loan`,
         };
       const change = await deps.setRoute(
         name,

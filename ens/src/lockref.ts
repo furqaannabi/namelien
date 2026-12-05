@@ -17,7 +17,7 @@ const events = parseAbi([
   "event Upgraded(address indexed implementation)",
 ]);
 
-type Change = { blockNumber: bigint; logIndex: number; transactionHash: Hex };
+export type Change = { blockNumber: bigint; logIndex: number; transactionHash: Hex };
 type Entry = { scannedTo: bigint; latest?: Change };
 const cache = new Map<Address, Entry>();
 // How far behind the scanned head a request may be and still reuse the cache.
@@ -29,12 +29,32 @@ function relevant(eventName: string | undefined, args: Record<string, unknown>):
   return eventName === "EACRolesChanged" || eventName === "Upgraded";
 }
 
+/** `NAMELIEN_LOG_CHUNK_BLOCKS`, checked: blocks per eth_getLogs call. */
+export function logChunkSetting(value = process.env.NAMELIEN_LOG_CHUNK_BLOCKS): bigint {
+  const setting = value?.trim() || String(DEFAULT_LOG_CHUNK);
+  if (!/^\d{1,6}$/.test(setting) || BigInt(setting) < 1n || BigInt(setting) > 100_000n)
+    throw new Error("NAMELIEN_LOG_CHUNK_BLOCKS must be a whole number from 1 to 100000");
+  return BigInt(setting);
+}
+
+/** The lock reference, `sepolia:<tx>`, of the newest route or permission change. */
 export async function lockReference(
   client: PublicClient,
   resolver: Address,
   toBlock: bigint,
   chunk: bigint = DEFAULT_LOG_CHUNK,
 ): Promise<string | undefined> {
+  const change = await latestChange(client, resolver, toBlock, chunk);
+  return change && `sepolia:${change.transactionHash}`;
+}
+
+/** The newest route or permission change at or below toBlock. */
+export async function latestChange(
+  client: PublicClient,
+  resolver: Address,
+  toBlock: bigint,
+  chunk: bigint = DEFAULT_LOG_CHUNK,
+): Promise<Change | undefined> {
   if (chunk < 1n) throw new Error("Log chunk must be at least 1 block");
   const key = resolver.toLowerCase() as Address;
   let entry = cache.get(key);
@@ -43,7 +63,7 @@ export async function lockReference(
     // one. The cached answer still holds if its change is at or below toBlock;
     // otherwise (or after a deep reorg) rescan from scratch.
     const nearby = entry.scannedTo - toBlock <= REUSE_BEHIND_BLOCKS;
-    if (nearby && (!entry.latest || entry.latest.blockNumber <= toBlock)) return reference(entry);
+    if (nearby && (!entry.latest || entry.latest.blockNumber <= toBlock)) return entry.latest;
     entry = undefined;
   }
   if (!entry) {
@@ -63,9 +83,5 @@ export async function lockReference(
     }
     if (to > entry.scannedTo) entry.scannedTo = to; // never backwards when two requests scan at once
   }
-  return reference(entry);
-}
-
-function reference(entry: Entry): string | undefined {
-  return entry.latest && `sepolia:${entry.latest.transactionHash}`;
+  return entry.latest;
 }

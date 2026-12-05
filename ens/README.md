@@ -74,7 +74,7 @@ It re-reads ENS and the loan book right before writing, saves the repayment acco
 curl -X POST http://127.0.0.1:4032/lock/bob.namelien.eth -H "Authorization: Bearer $NAMELIEN_KEEPER_TOKEN"
 ```
 
-It waits for the Sepolia receipt and answers `{repaymentAccountId, changed, lockReference}`; an already-locked name answers `changed: false` without a transaction. The adapter reads 2 blocks deep, so allow about 30 seconds before applying. The keeper then keeps the name locked for 15 minutes even though its earlier loans are repaid. A loan made in that time holds it until repaid; otherwise it is released again. The keeper keeps this in memory, so lock again after it restarts.
+It waits for the Sepolia receipt and answers `{repaymentAccountId, changed, lockReference}`; an already-locked name answers `changed: false` without a transaction. The adapter reads 2 blocks deep, so allow about 30 seconds before applying. The keeper then keeps the name locked for 15 minutes even though its earlier loans are repaid. A loan made in that time holds it until repaid; otherwise it is released again. It times the 15 minutes from the block of the name's newest route change on Sepolia, so a keeper restart doesn't cut the hold short. The keeper reads that with the same `eth_getLogs` calls as the adapter, so `NAMELIEN_LOG_CHUNK_BLOCKS` applies to it too.
 
 The keeper only ever moves a name between its own two accounts, both read from its records. By hand, `npm --prefix ens run set-payment-account -- --label bob --account 0.0.<account>` does the same.
 

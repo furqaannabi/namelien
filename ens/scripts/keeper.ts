@@ -13,6 +13,7 @@ import {
   TEXT_KEYS,
 } from "../src/ensv2.ts";
 import { createKeeper, type LoanBook, type NameView } from "../src/keeper.ts";
+import { latestChange, logChunkSetting } from "../src/lockref.ts";
 
 function env(name: string): string {
   const value = process.env[name]?.trim();
@@ -27,6 +28,21 @@ const apiToken = env("NAMELIEN_API_TOKEN");
 const intervalSeconds = Number(process.env.NAMELIEN_KEEPER_INTERVAL_SECONDS ?? "60");
 if (!Number.isFinite(intervalSeconds) || intervalSeconds < 15) throw new Error("NAMELIEN_KEEPER_INTERVAL_SECONDS must be at least 15");
 const { account, client, write } = signer();
+const logChunk = logChunkSetting();
+// Block timestamps never change, so each is read once.
+const blockTimes = new Map<bigint, number>();
+
+/** When the name's newest route or permission change was mined, in ms. */
+async function lastChangeAt(resolver: Hex, head: bigint): Promise<number | undefined> {
+  const change = await latestChange(client, resolver, head, logChunk);
+  if (!change) return undefined;
+  let at = blockTimes.get(change.blockNumber);
+  if (at === undefined) {
+    at = Number((await client.getBlock({ blockNumber: change.blockNumber })).timestamp) * 1000;
+    blockTimes.set(change.blockNumber, at);
+  }
+  return at;
+}
 
 async function loans(): Promise<LoanBook> {
   const response = await fetch(new URL("/loans", apiUrl), {
@@ -40,7 +56,8 @@ async function loans(): Promise<LoanBook> {
 }
 
 async function readName(name: string): Promise<NameView | undefined> {
-  const state = await readBorrower(client, name);
+  const head = await client.getBlockNumber();
+  const state = await readBorrower(client, name, head);
   if (!state) return undefined;
   if (state.namelien.toLowerCase() !== account.address.toLowerCase())
     throw new Error(`This key (${account.address}) is not the namelien.eth owner (${state.namelien})`);
@@ -49,6 +66,7 @@ async function readName(name: string): Promise<NameView | undefined> {
     accountId: state.accountId,
     routeAccountId: state.repaymentAccountId,
     savedRepaymentAccountId: state.savedRepaymentAccountId,
+    lastChangeAt: await lastChangeAt(state.resolver, head),
   };
 }
 
