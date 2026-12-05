@@ -11,15 +11,20 @@ This script assumes the Bloxchain vault from [BLOXCHAIN.md](BLOXCHAIN.md) is bui
 
 ## Before you record
 
-- **Machine:** record on Furqaan's machine. The demo kit with the agents' keys is there (`agents/data/demo`, gitignored).
-- **Network:** turn the VPN on. `./demo.sh agents` should show every balance.
-- **Bob:** his name is locked and he owes 0.044 HBAR. This is the finale, and it works **once**, so don't buy his brief while rehearsing.
-- **Carol:** her name is locked, and her last application was at least 2 minutes ago (each name may apply once every 2 minutes).
-- **Approval token:** copy `NAMELIEN_APPROVAL_TOKEN` from `agents/.env`. An approval expires 5 minutes after the decision.
+The video is recorded on Chanchal's machine. That machine needs Claude Code, Node 20 or later, and the Bloxchain vault scripts. It doesn't need the demo kit or any other agent's key.
+
+- **From Furqaan, privately:** Furqaan sends these by direct message, never in the team channel or in git:
+  - Carol's key, inside a ready `claude mcp add … -- npx -y namelien-mcp` command
+  - the approval token for Dashboard → Loans
+
+  Both are testnet-only.
 - **Claude Code:**
-  - Run `./demo.sh mcp carol`, then start a new session.
-  - Rehearse with "Who am I on Namelien?" and choose to always allow the Namelien tools, so no permission prompt interrupts the take.
-  - Clear the screen before recording.
+  - Run that command once, then start a new session.
+  - Rehearse with "Who am I on Namelien?". It should show Carol's balance (at least 0.3 HBAR) and that payments to carol.namelien.eth go to Namelien's repayment account. If the balance says the mirror node is unreachable, fix the network first.
+  - When Claude Code asks, choose to always allow the Namelien tools, so no prompt interrupts the take. Then clear the screen.
+- **Bob:** on the dashboard, his name shows *Locked* and he owes 0.044 HBAR. This is the finale, and it works **once**, so don't buy his brief while rehearsing. If it gets used up, Furqaan has to lock Bob's name again and give him a new loan.
+- **Carol:** her name is locked, and her last application was at least 2 minutes ago (each name may apply once every 2 minutes).
+- **Approval:** have the token ready. An approval expires 5 minutes after the decision.
 - **Browser tabs:**
   - the landing page and `/dashboard`
   - `/dashboard/names/bob.namelien.eth`
@@ -28,6 +33,7 @@ This script assumes the Bloxchain vault from [BLOXCHAIN.md](BLOXCHAIN.md) is bui
   - HashScan
   - the vault on BaseScan
 - **Bloxchain:** the vault holds ETH, and Bob's address is on its allowlist.
+- **Afterwards:** run `claude mcp remove -s user namelien`, and delete the message with the key.
 
 ## Script
 
