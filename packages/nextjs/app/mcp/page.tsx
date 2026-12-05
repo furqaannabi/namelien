@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BuiltWith } from "~~/components/namelien/BuiltWith";
+import { DocsNav } from "~~/components/namelien/DocsNav";
 import { EnsName, NamelienLogo } from "~~/components/namelien/Marks";
 import { CodeBlock, McpSetup } from "~~/components/namelien/McpSetup";
 import { namelienMono, namelienSans } from "~~/components/namelien/fonts";
@@ -378,22 +379,7 @@ export default function McpPage() {
 
         <div className="grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)] gap-x-14 pt-12 pb-24">
           <aside className="hidden lg:block">
-            <nav aria-label="Docs" className="sticky top-8 flex flex-col gap-7">
-              {NAV.map(({ group, items }) => (
-                <div key={group}>
-                  <p className="m-0 mb-2.5 font-mono text-[12px] text-[#6B6B6B]">{group}</p>
-                  <ul className="m-0 p-0 list-none flex flex-col gap-2 text-[14px]">
-                    {items.map(([id, label]) => (
-                      <li key={id}>
-                        <a href={`#${id}`} className="text-[#3D3D3D] hover:text-[#2F49F5]">
-                          {label}
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </nav>
+            <DocsNav groups={NAV} />
           </aside>
 
           <main className="min-w-0 max-w-[760px]">
