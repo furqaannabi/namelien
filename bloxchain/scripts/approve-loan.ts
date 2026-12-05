@@ -1,0 +1,30 @@
+import { GuardController, MetaTransactionSigner, TxAction, TxStatus, GUARD_CONTROLLER_FUNCTION_SELECTORS as GC, metaTxDeadlineFor, waitForTransactionAndAssertInner } from "@bloxchain/sdk";
+import { formatEther } from "viem";
+import { connect, env, record, run, transactionLink, vaultAddress } from "../src/context.ts";
+import { assertReviewable, nonzeroAddress } from "../src/policy.ts";
+
+await run(async () => {
+  const [id, ...extra] = process.argv.slice(2);
+  if (!id || !/^[1-9]\d*$/.test(id) || extra.length) throw new Error("Usage: npm run approve -- <txId>");
+  const txId = BigInt(id);
+  const { client, accounts, wallet, chain } = await connect();
+  const vault = vaultAddress();
+  const guard = new GuardController(client, wallet("broadcaster"), vault, chain);
+  const pending = await guard.getTransaction(txId);
+  const bob = nonzeroAddress(env("BOB_ADDRESS"));
+  assertReviewable(pending, bob, accounts.agent.address);
+  const before = await client.getBalance({ address: bob });
+  const params = await guard.createMetaTxParams(vault, GC.APPROVE_TIMELOCK_EXECUTION_META_SELECTOR, TxAction.SIGN_META_APPROVE, await metaTxDeadlineFor(client, 3600), 0n, accounts.risk.address);
+  const unsigned = await guard.generateUnsignedMetaTransactionForExisting(txId, params);
+  const signer = new MetaTransactionSigner(client, wallet("risk"), vault, chain);
+  const signed = await signer.signMetaTransactionWithWallet(unsigned);
+  const result = await guard.approveTimeLockExecutionWithMetaTx(signed, { from: accounts.broadcaster.address });
+  record("approval_submitted", { vault, txId, recipient: bob, amountWei: pending.payment.nativeTokenAmount, hash: result.hash, beforeWei: before });
+  console.log(`Payout: ${transactionLink(result.hash)}`);
+  await waitForTransactionAndAssertInner(client, result.hash, { address: vault, timeout: 120_000 });
+  if ((await guard.getTransaction(txId)).status !== TxStatus.COMPLETED) throw new Error("Payout has not completed");
+  const after = await client.getBalance({ address: bob });
+  if (after - before !== pending.payment.nativeTokenAmount) throw new Error("Bob's balance delta differs from the payout; inspect concurrent activity");
+  record("payout_confirmed", { vault, txId, recipient: bob, amountWei: pending.payment.nativeTokenAmount, hash: result.hash, beforeWei: before, afterWei: after });
+  console.log(`Bob before: ${formatEther(before)} ETH\nBob after:  ${formatEther(after)} ETH\nReceived: ${formatEther(after - before)} ETH\nInner status: COMPLETED`);
+});

@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "setup": "node --experimental-strip-types --env-file-if-exists=.env scripts/setup.ts",
+    "status": "node --experimental-strip-types --env-file=.env scripts/status.ts",
     "create": "node --experimental-strip-types --env-file=.env scripts/create-vault.ts",
+    "fund": "node --experimental-strip-types --env-file=.env scripts/fund.ts",
     "provision": "node --experimental-strip-types --env-file=.env scripts/provision.ts",
     "request": "node --experimental-strip-types --env-file=.env scripts/request-loan.ts",
     "approve": "node --experimental-strip-types --env-file=.env scripts/approve-loan.ts",

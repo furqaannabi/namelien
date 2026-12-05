@@ -42,14 +42,18 @@ export async function connect() {
 }
 
 export function vaultAddress() { return nonzeroAddress(env("VAULT_ADDRESS")); }
-export function dataPath(file: string) { return new URL(`data/${file}`, packageRoot); }
+export function isLocalSimulation() { return ["localhost", "127.0.0.1", "[::1]"].includes(new URL(process.env.BASE_SEPOLIA_RPC_URL || "https://sepolia.base.org").hostname); }
+export function dataPath(file: string) { return new URL(`data/${isLocalSimulation() ? "local/" : ""}${file}`, packageRoot); }
 export function record(event: string, details: Record<string, unknown>): void {
-  mkdirSync(new URL("data/", packageRoot), { recursive: true, mode: 0o700 });
-  appendFileSync(dataPath("transactions.jsonl"), JSON.stringify({ at: new Date().toISOString(), chainId: baseSepolia.id, event, ...details }, (_, v) => typeof v === "bigint" ? v.toString() : v) + "\n", { mode: 0o600 });
+  mkdirSync(new URL("./", dataPath("transactions.jsonl")), { recursive: true, mode: 0o700 });
+  appendFileSync(dataPath("transactions.jsonl"), JSON.stringify({ at: new Date().toISOString(), chainId: baseSepolia.id, environment: isLocalSimulation() ? "local-simulation" : "testnet", event, ...details }, (_, v) => typeof v === "bigint" ? v.toString() : v) + "\n", { mode: 0o600 });
 }
 export function transactionLink(hash: Hex) { return `https://sepolia.basescan.org/tx/${hash}`; }
 export async function run(main: () => Promise<void>): Promise<void> {
-  try { await main(); } catch (error) {
+  try {
+    if (isLocalSimulation()) console.log("LOCAL SIMULATION: explorer links are not live chain evidence.");
+    await main();
+  } catch (error) {
     const why = explainError(error);
     // RPC errors may include credential-bearing URLs; keep terminal output safe to record.
     console.error(why.errorName, why.message.replace(/https?:\/\/[^\s)]+/g, "[RPC URL]").replace(/0x[0-9a-fA-F]{64}/g, "[32-byte value]"));
