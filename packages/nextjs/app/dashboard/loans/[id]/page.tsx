@@ -5,6 +5,7 @@ import { EnsName, HederaId } from "~~/components/namelien/Marks";
 import {
   HUMAN_APPROVAL_ABOVE_TINYBAR,
   type Loan,
+  applicationSource,
   decisionReasons,
   formatHbar,
   hashscanTransaction,
@@ -64,6 +65,7 @@ export default async function LoanPage({ params }: { params: Promise<{ id: strin
         <p className="mt-4 mb-0 text-[15px] text-nl-muted">
           {statusLabel(loan.status)} · decided {when(loan.createdAt)} · <span className="font-mono">{loan.id}</span>
         </p>
+        <p className="mt-2 mb-0 text-[15px] text-nl-muted">{applicationSource(loan)}</p>
       </section>
 
       <section

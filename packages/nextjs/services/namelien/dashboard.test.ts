@@ -2,6 +2,7 @@ import {
   type AuditEvent,
   type Borrower,
   type Loan,
+  applicationSource,
   awaitingApproval,
   creditLimitTinybar,
   decisionReasons,
@@ -52,6 +53,19 @@ const bob: Borrower = {
     },
   ],
 };
+
+test("signed borrower applications remain distinct from operator requests, even after expiry", () => {
+  const operator = loan("loan-0001", "repaid");
+  assert.equal(applicationSource(operator), "Submitted by an operator (borrower signature not recorded)");
+  assert.equal(
+    applicationSource({ ...operator, application: { expiresAt: "2026-12-04T09:05:00Z", signature: "ab".repeat(64) } }),
+    "Applied by the borrower (signed)",
+  );
+  assert.equal(
+    applicationSource({ ...operator, application: { expiresAt: "2026-12-04T09:05:00Z", signature: "" } }),
+    "Submitted by an operator (borrower signature not recorded)",
+  );
+});
 
 test("formats tinybar as HBAR without floats", () => {
   assert.equal(formatHbar(5_250_000n), "0.0525");

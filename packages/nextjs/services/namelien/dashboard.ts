@@ -44,6 +44,8 @@ export type Loan = {
   reasoning: string;
   decisionHash: string;
   transactionId?: string;
+  // Persisted by POST /apply only after the borrower's account signature verifies.
+  application?: { expiresAt: string; signature: string };
   humanApprovedAt?: string;
   disbursementStartedAt?: string;
   // The evidence the decision was made on. Older loan books may lack it.
@@ -92,6 +94,12 @@ export function formatHbar(tinybar: bigint | string): string {
   const abs = value < 0n ? -value : value;
   const fraction = (abs % TINYBAR_PER_HBAR).toString().padStart(8, "0").replace(/0+$/, "");
   return `${sign}${abs / TINYBAR_PER_HBAR}${fraction ? `.${fraction}` : ""}`;
+}
+
+export function applicationSource(loan: Loan): string {
+  return loan.application?.signature && loan.application.expiresAt
+    ? "Applied by the borrower (signed)"
+    : "Submitted by an operator (borrower signature not recorded)";
 }
 
 export function earnedTinybar(borrower: Borrower): bigint {
