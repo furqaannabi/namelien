@@ -37,6 +37,22 @@ Experimental testnet prototype. The [first loan and repayment](docs/MONEY.md#loa
 
 Namelien controls the repayment account between sweeps. Customers who pay the borrower's wallet directly bypass the ENS route.
 
+## Dashboard
+
+The [live dashboard](https://namelien.vercel.app/dashboard) reads ENS, the Hedera mirror node and the loan book, and refreshes every 15 seconds.
+
+A borrower's name: where its customers' payments go, what it owes, and what it earned this week.
+
+<p align="center"><img src="docs/screenshots/3-name-bob.png" alt="bob.namelien.eth locked to Namelien, with its debt, income-based limit and this week's x402 payments" width="900" /></p>
+
+Every loan, with the reason it was sent or declined and its HCS record.
+
+<p align="center"><img src="docs/screenshots/4-loans.png" alt="Loan history with sent, repaid and declined loans, each with its reason and HCS link" width="900" /></p>
+
+Why a loan was decided: the hard rules, the underwriter and risk agent in their own words, the evidence, and which cap set the limit.
+
+<p align="center"><img src="docs/screenshots/5-why-decision.png" alt="A repaid loan's decision: hard rules passed, the underwriter's and risk agent's reasoning, and the amounts" width="900" /></p>
+
 ## Quick start
 
 Requires Node.js **22.23.4** ([`.nvmrc`](.nvmrc)), Yarn, and Docker for local infrastructure.
