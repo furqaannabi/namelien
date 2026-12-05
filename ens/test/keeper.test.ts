@@ -138,7 +138,8 @@ test("expired unsent approvals do not block release, but uncertain transfers sti
 function fakeChain(view: NameView, book: LoanBook, clock = { now: 0 }) {
   const writes: { name: string; accountId: string; saveRepayment?: string }[] =
     [];
-  const keeper = createKeeper({
+  // A new keeper on the same chain: what a restart looks like.
+  const start = () => createKeeper({
     keeperToken: TOKEN,
     log: () => {},
     now: () => clock.now,
@@ -147,11 +148,12 @@ function fakeChain(view: NameView, book: LoanBook, clock = { now: 0 }) {
     setRoute: async (name, accountId, saveRepayment) => {
       writes.push({ name, accountId, saveRepayment });
       view.routeAccountId = accountId;
+      view.lastChangeAt = clock.now; // mined now
       if (saveRepayment) view.savedRepaymentAccountId = saveRepayment;
       return { transactionHash: `0x${"ab".repeat(32)}`, blockNumber: 100n };
     },
   });
-  return { keeper, writes, view };
+  return { keeper: start(), start, writes, view };
 }
 
 test("a sweep releases once, saving the repayment account, then leaves it", async () => {
@@ -214,9 +216,39 @@ test("a name locked again stays locked for its new loan, then is released if non
   assert.equal((await chain.keeper.lock(NAME)).changed, true);
   clock.now += 60_000;
   const held = await chain.keeper.sweep();
-  assert.match(held[0].reason ?? "", /locked again 60 s ago/);
+  assert.match(held[0].reason ?? "", /locked 60 s ago; held 15 min/);
   assert.equal(chain.view.routeAccountId, REPAY);
   clock.now += RELOCK_HOLD_MS;
   assert.ok((await chain.keeper.sweep())[0].released);
   assert.equal(chain.view.routeAccountId, OWN);
+});
+
+test("the hold survives a keeper restart, since it is read from the chain", async () => {
+  const clock = { now: Date.parse("2026-12-05T10:00:00Z") };
+  const chain = fakeChain(
+    { ...locked, routeAccountId: OWN },
+    { loans: [loan("loan-0001", "repaid")], events: [onHcs("loan-0001")] },
+    clock,
+  );
+  assert.equal((await chain.keeper.lock(NAME)).changed, true);
+  chain.keeper.server.close();
+  // Restarted two minutes later: no memory of the lock, but the chain has it.
+  const restarted = chain.start();
+  clock.now += 2 * 60_000;
+  assert.match((await restarted.sweep())[0].reason ?? "", /locked 120 s ago/);
+  assert.equal(chain.view.routeAccountId, REPAY);
+  clock.now += RELOCK_HOLD_MS;
+  assert.ok((await restarted.sweep())[0].released);
+  restarted.server.close();
+});
+
+test("an old lock does not hold a repaid name", async () => {
+  const clock = { now: Date.parse("2026-12-05T10:00:00Z") };
+  const chain = fakeChain(
+    { ...locked, lastChangeAt: clock.now - 2 * RELOCK_HOLD_MS },
+    { loans: [loan("loan-0001", "repaid")], events: [onHcs("loan-0001")] },
+    clock,
+  );
+  assert.ok((await chain.keeper.sweep())[0].released);
+  chain.keeper.server.close();
 });
