@@ -84,6 +84,31 @@ curl http://127.0.0.1:4030/loans \
 
 The response includes `id`, `status`, `amountTinybar`, `feeTinybar`, `outstandingTinybar`, `creditLimitTinybar`, `reasoning`, `decisionHash`, `expiresAt`, evidence under `context`, and the transfer `transactionId` when attempted. Status `approved` means the decision passed; `disbursed` means a SUCCESS receipt was obtained. The endpoint automatically executes an approved small loan. Repeating identical terms with the same request ID returns the existing result; different terms return 409. A new ID represents a new loan and consumes remaining credit.
 
+### Outside borrower agents: signed applications
+
+An agent that isn't ours applies without any token: `POST /apply` (deployed at `https://hack.furqaannabi.com/apply`). It signs with the key of the Hedera account its loan goes to, which is the account in its name's `eth.namelien.hedera-account` record. Only Namelien can set that record, so only the account that receives the money and owes the debt can ask for it.
+
+```sh
+BORROWER_PRIVATE_KEY=<the account's key> yarn agents:borrow bob.namelien.eth 0.1
+```
+
+The script ([scripts/borrow.ts](scripts/borrow.ts)) signs, sends, and follows the loan until it is sent or refused. It reads only `BORROWER_PRIVATE_KEY` (hex for ECDSA, DER for ED25519), never `agents/.env`. To apply from your own code, sign these UTF-8 bytes with the account key (Hedera SDK `PrivateKey.sign`; ECDSA keys sign the keccak-256 hash, as Hedera does) and send the signature as 128 hex characters:
+
+```text
+Namelien loan application v1
+network: hedera:testnet
+request: <requestId>
+name: <borrowerName>
+amount: <amountTinybar> tinybar
+expires: <expiresAt, ISO 8601 UTC, at most 10 minutes ahead>
+```
+
+```json
+{"request":{"requestId":"app-…","borrowerName":"bob.namelien.eth","amountTinybar":"10000000"},"expiresAt":"2026-12-05T10:05:00.000Z","signature":"…"}
+```
+
+The service reads the name through the adapter, takes that account's current key from the mirror node, and checks the signature before reading revenue, calling the models or writing to HCS. It answers with the same loan object as `POST /loans`, and the policy and human approval are unchanged. Sending the same request again, signed afresh, returns its current state; that is how to wait for approval. Refusals: `401` signed by another key or for other terms, `403` the account has a key list or threshold key, `400` expired or malformed, `429` the name applied in the last 2 minutes or the endpoint received more than 30 applications this minute. The decision on HCS carries `applicationSignature` and `applicationExpiresAt`, so anyone can check that the borrower asked for those terms.
+
 ### Human operator: exact approval
 
 An operator reviews the immutable returned terms and submits its `decisionHash` using the **separate approval token**:

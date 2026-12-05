@@ -40,6 +40,8 @@ export type Loan = {
     underwriter: LanguageModelUsage;
     reviewer?: LanguageModelUsage;
   };
+  // Present when the borrower applied through POST /apply (src/apply.ts).
+  application?: { expiresAt: string; signature: string };
 };
 export type AuditReference = { transactionId: string; sequenceNumber: string };
 export type AuditEvent = {
