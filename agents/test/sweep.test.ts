@@ -8,6 +8,8 @@ import { ServiceError, type PaymentReceipt } from "../src/domain.ts";
 import { sdkTransactionId } from "../src/hedera.ts";
 import { matchingPayment } from "../src/revenue.ts";
 import {
+  onboardedAgents,
+  onboardedTargets,
   planSweep,
   SWEEP_POLICY,
   Sweeper,
@@ -121,6 +123,59 @@ test("targets the oldest open loan per repayment account and holds uncertain or 
   assert.match(sweepTargets(loans, BORROWER)[0].hold!, /distinct/);
 });
 
+test("reads onboarded agents with a name, and targets their repayment accounts only when no loan covers them", () => {
+  const state = {
+    agents: {
+      "02aa": { accountId: "0.0.301", walletCreated: true },
+      "02bb": {
+        accountId: "0.0.301",
+        label: "dora",
+        repaymentAccountId: "0.0.300",
+        name: "dora.namelien.eth",
+      },
+      "02cc": {
+        accountId: BORROWER,
+        repaymentAccountId: REPAYMENT,
+        name: "bob.namelien.eth",
+      },
+    },
+    days: {},
+  };
+  const agents = onboardedAgents(state);
+  assert.deepEqual(agents, [
+    {
+      name: "dora.namelien.eth",
+      accountId: "0.0.301",
+      repaymentAccountId: "0.0.300",
+    },
+    {
+      name: "bob.namelien.eth",
+      accountId: BORROWER,
+      repaymentAccountId: REPAYMENT,
+    },
+  ]);
+  assert.deepEqual(onboardedAgents({ days: {} }), []);
+  assert.throws(
+    () =>
+      onboardedAgents({
+        agents: { x: { ...state.agents["02bb"], accountId: "0x01" } },
+      }),
+    /Hedera account ID/,
+  );
+  // Bob's account already has a loan target, which keeps the loan's rules.
+  assert.deepEqual(onboardedTargets(agents, [target], LENDER), [
+    {
+      repaymentAccountId: "0.0.300",
+      borrowerName: "dora.namelien.eth",
+      borrowerAccountId: "0.0.301",
+    },
+  ]);
+  const dora = agents[0];
+  const eve = { ...dora, name: "eve.namelien.eth", accountId: "0.0.302" };
+  assert.match(onboardedTargets([dora, eve], [], LENDER)[0].hold!, /shared/);
+  assert.match(onboardedTargets([dora], [], "0.0.301")[0].hold!, /distinct/);
+});
+
 test("the repayment account pays the sweep, so the lender's credit matches the reported share exactly", () => {
   const sweep: Sweep = {
     ...planSweep(target, String(reserve + 20_000_000n))!,
@@ -182,8 +237,8 @@ async function harness() {
   const settle = (sweep: Sweep) => {
     executed.set(sweep.transactionId, sweep);
     ledger.set(
-      REPAYMENT,
-      ledger.get(REPAYMENT)! -
+      sweep.repaymentAccountId,
+      (ledger.get(sweep.repaymentAccountId) ?? 0n) -
         BigInt(sweep.lenderTinybar) -
         BigInt(sweep.borrowerTinybar),
     );
@@ -250,6 +305,37 @@ test("sweeps a repayment account, repays the loan through the underwriting servi
   assert.equal(forward.loanId, undefined);
   assert.equal(forward.borrowerTinybar, "8000000");
   assert.deepEqual(await h.sweeper.tick(), []);
+});
+
+test("forwards revenue to an onboarded agent before its first loan, and still sweeps loans if the state is unreadable", async (t) => {
+  const h = await harness();
+  t.after(h.f.cleanup);
+  const dora = {
+    name: "dora.namelien.eth",
+    accountId: "0.0.301",
+    repaymentAccountId: "0.0.300",
+  };
+  h.sweeper.deps.onboarded = async () => [dora];
+  h.ledger.set("0.0.300", reserve + 12_000_000n);
+  const [forward] = await h.sweeper.tick();
+  assert.equal(forward.repaymentAccountId, "0.0.300");
+  assert.equal(forward.borrowerAccountId, "0.0.301");
+  assert.equal(forward.loanId, undefined);
+  assert.equal(forward.lenderTinybar, "0");
+  assert.equal(forward.borrowerTinybar, "12000000");
+  assert.equal(forward.status, "settled");
+  assert.equal(h.ledger.get("0.0.300"), reserve);
+  assert.deepEqual(await h.sweeper.tick(), []);
+
+  h.sweeper.deps.onboarded = async () => {
+    throw new Error("Unexpected end of JSON input");
+  };
+  await h.f.service.submit(h.f.request);
+  const [repay] = await h.sweeper.tick();
+  assert.equal(repay.status, "credited");
+  assert.ok(
+    h.io.logs.some((line) => /onboarding state: Unexpected/.test(line)),
+  );
 });
 
 test("an unknown outcome blocks that account until the mirror resolves it, and is never resent", async (t) => {
