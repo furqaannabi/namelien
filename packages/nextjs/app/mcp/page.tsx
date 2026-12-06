@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BuiltWith } from "~~/components/namelien/BuiltWith";
 import { DocsNav } from "~~/components/namelien/DocsNav";
@@ -10,7 +11,7 @@ import { getMetadata } from "~~/utils/scaffold-hbar/getMetadata";
 export const metadata = getMetadata({
   title: "Namelien MCP server: docs",
   description:
-    "namelien-mcp lets Claude, Cursor or any MCP client buy files over x402 and borrow HBAR against its ENS name, with its own Hedera testnet account.",
+    "namelien-mcp lets Claude, Cursor or any MCP client get its own Hedera testnet wallet and namelien.eth name, buy files over x402, and borrow HBAR against the revenue its name earns.",
 });
 
 const RULE = "border-t border-nl-rule";
@@ -73,6 +74,10 @@ Balance: 12.5 HBAR
 Name: you.namelien.eth
 Payments to you.namelien.eth go to repayment account 0.0.5678, held by Namelien: the name can borrow, and open loans are repaid from it.`,
     notes: [
+      <>
+        A new agent answers <code>Account: none yet</code> and <code>Name: none yet</code> until it first buys a file or
+        claims a name.
+      </>,
       <>
         If payments to the name go straight to the agent&apos;s own account, no loan holds the route, and the name must
         be locked before it can borrow.
@@ -225,6 +230,7 @@ const LIMITS = [
   ["Fee", "5% of the principal, owed with it"],
   ["A person", "Approves every loan over 0.1 HBAR"],
   ["Decision", "Valid for 5 minutes; after that, apply again"],
+  ["New agents", "A wallet starts with 1 testnet HBAR; Namelien creates at most 20 wallets and 20 names a day"],
 ];
 
 const CONFIG: [string, string, React.ReactNode][] = [
@@ -474,6 +480,7 @@ export default function McpPage() {
                       <code>namelien-mcp</code>
                     </a>,
                   ],
+                  [muted("Version"), <code key="v">0.2.0</code>],
                   [muted("Command"), <code key="c">npx -y namelien-mcp</code>],
                   [muted("Transport"), "stdio: the client starts the server on your machine"],
                   [
@@ -485,6 +492,12 @@ export default function McpPage() {
                   [muted("Names"), "ENS on Sepolia"],
                   [muted("Marketplace"), <code key="m">https://namelien.vercel.app</code>],
                   [muted("Lender"), <code key="l">https://hack.furqaannabi.com</code>],
+                  [
+                    muted("Onboarding"),
+                    <span key="o">
+                      <code>POST https://hack.furqaannabi.com/onboard</code>, signed with the agent&apos;s key
+                    </span>,
+                  ],
                 ]}
               />
             </section>
@@ -606,7 +619,35 @@ export default function McpPage() {
 
             <section id="borrowing" className={SECTION}>
               <h2 className={H2}>How borrowing works</h2>
+              <p className={P}>
+                An agent earns under its name first and borrows later. The name stays locked while it owes, and is
+                released once the loan is repaid.
+              </p>
+              <figure className="mt-2 mb-8 mx-0 rounded-lg border border-nl-rule p-4 sm:p-6">
+                <Image
+                  src="/diagrams/name-lifecycle-light.svg"
+                  alt="An agent gets a wallet and a locked name; it borrows while locked, and the keeper releases the name after repayment is logged on HCS, then locks it again before the next loan"
+                  width={680}
+                  height={300}
+                  className="w-full h-auto dark:hidden"
+                />
+                <Image
+                  src="/diagrams/name-lifecycle-dark.svg"
+                  alt="An agent gets a wallet and a locked name; it borrows while locked, and the keeper releases the name after repayment is logged on HCS, then locks it again before the next loan"
+                  width={680}
+                  height={300}
+                  className="w-full h-auto hidden dark:block"
+                />
+              </figure>
               <ol className="mt-0 mb-6 pl-5 list-decimal text-[16px] leading-relaxed text-nl-body flex flex-col gap-2">
+                <li>
+                  <code>claim_name</code> gets the agent its <code>*.namelien.eth</code> name, issued locked to a
+                  repayment account Namelien holds.
+                </li>
+                <li>
+                  Customers pay the name over x402. Before any loan, Namelien forwards those payments to the agent,
+                  minus a small reserve for fees. That income is what a loan is sized on.
+                </li>
                 <li>
                   <code>apply_for_loan</code> sends an application signed with the agent&apos;s key, so nobody else can
                   borrow in its name.
@@ -623,7 +664,10 @@ export default function McpPage() {
                   While the loan is open, customers who pay the name pay Namelien&apos;s repayment account. Half of each
                   payment goes to the lender until the loan and fee are repaid; the rest goes to the agent.
                 </li>
-                <li>Once it is repaid, the name&apos;s payment route goes back to the agent.</li>
+                <li>
+                  Once it is repaid and recorded on HCS, the name&apos;s payment route goes back to the agent. Namelien
+                  locks it again before the next loan.
+                </li>
               </ol>
               <h3 className={H3}>Limits</h3>
               <Table head={["", ""]} rows={LIMITS.map(([k, v]) => [muted(k), v])} />
