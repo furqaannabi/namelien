@@ -2,7 +2,11 @@
 // routes on a timer and serves POST /lock/<name> on 127.0.0.1 (default 4032).
 // It signs with the namelien.eth owner key, so it runs beside the adapter and
 // never inside Next.js.
-import type { Hex } from "viem";
+//
+// With NAMELIEN_ONBOARD_* set it also serves POST /onboard (src/onboard.ts):
+// a new agent gets a Hedera testnet wallet and a locked <label>.namelien.eth.
+import type { Address, Hex } from "viem";
+import { hederaAccounts } from "../src/accounts.ts";
 import { readBorrower } from "../src/borrower.ts";
 import {
   HEDERA_COIN_TYPE,
@@ -12,8 +16,10 @@ import {
   signer,
   TEXT_KEYS,
 } from "../src/ensv2.ts";
+import { issueName, nameOwner } from "../src/issue.ts";
 import { createKeeper, type LoanBook, type NameView } from "../src/keeper.ts";
 import { latestChange, logChunkSetting } from "../src/lockref.ts";
+import { createOnboarding, fileStore } from "../src/onboard.ts";
 
 function env(name: string): string {
   const value = process.env[name]?.trim();
@@ -27,7 +33,8 @@ if (apiUrl.protocol !== "https:" && !(apiUrl.protocol === "http:" && ["localhost
 const apiToken = env("NAMELIEN_API_TOKEN");
 const intervalSeconds = Number(process.env.NAMELIEN_KEEPER_INTERVAL_SECONDS ?? "60");
 if (!Number.isFinite(intervalSeconds) || intervalSeconds < 15) throw new Error("NAMELIEN_KEEPER_INTERVAL_SECONDS must be at least 15");
-const { account, client, write } = signer();
+const ens = signer();
+const { account, client, write } = ens;
 const logChunk = logChunkSetting();
 // Block timestamps never change, so each is read once.
 const blockTimes = new Map<bigint, number>();
@@ -88,7 +95,33 @@ async function setRoute(name: string, accountId: string, saveRepayment?: string)
   return { transactionHash: receipt.transactionHash, blockNumber: receipt.blockNumber };
 }
 
-const keeper = createKeeper({ loans, readName, setRoute, keeperToken: env("NAMELIEN_KEEPER_TOKEN") });
+// Onboarding is optional: all three keys turn it on, none leaves it off.
+const onboardVars = ["NAMELIEN_ONBOARD_ACCOUNT_ID", "NAMELIEN_ONBOARD_PRIVATE_KEY", "NAMELIEN_REPAYMENT_PUBLIC_KEY"];
+const onboardSet = onboardVars.filter((name) => process.env[name]?.trim());
+if (onboardSet.length > 0 && onboardSet.length < onboardVars.length)
+  throw new Error(`Set all of ${onboardVars.join(", ")} to turn on onboarding, or none`);
+const onboarding =
+  onboardSet.length > 0
+    ? createOnboarding({
+        ...hederaAccounts({
+          operatorId: env("NAMELIEN_ONBOARD_ACCOUNT_ID"),
+          operatorKey: env("NAMELIEN_ONBOARD_PRIVATE_KEY"),
+          repaymentPublicKey: env("NAMELIEN_REPAYMENT_PUBLIC_KEY"),
+          mirrorUrl: process.env.HEDERA_MIRROR_URL?.trim() || undefined,
+        }),
+        nameOwner: (label) => nameOwner(ens, label),
+        issueName: (request) => issueName(ens, { ...request, borrower: request.borrower as Address }),
+        ...fileStore(process.env.NAMELIEN_ONBOARD_STATE_PATH?.trim() || new URL("../data/onboard.json", import.meta.url).pathname),
+      })
+    : undefined;
+
+const keeper = createKeeper({
+  loans,
+  readName,
+  setRoute,
+  keeperToken: env("NAMELIEN_KEEPER_TOKEN"),
+  onboard: onboarding?.onboard,
+});
 
 let running = false;
 async function tick() {
@@ -109,6 +142,7 @@ const port = Number(process.env.NAMELIEN_KEEPER_PORT ?? "4032");
 if (!Number.isSafeInteger(port) || port < 1 || port > 65535) throw new Error("Invalid NAMELIEN_KEEPER_PORT");
 keeper.server.listen(port, "127.0.0.1", () => {
   console.log(`[namelien-keeper] http://127.0.0.1:${port}/lock/<name>.namelien.eth · releasing every ${intervalSeconds} s`);
+  console.log(`[namelien-keeper] onboarding ${onboarding ? `on: POST http://127.0.0.1:${port}/onboard` : "off (no NAMELIEN_ONBOARD_* in ens/.env)"}`);
   void tick();
 });
 const timer = setInterval(() => void tick(), intervalSeconds * 1000);
