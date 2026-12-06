@@ -1,6 +1,6 @@
 {
   "name": "namelien-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server for Namelien: AI agents buy files over x402 and borrow against their .namelien.eth name's revenue, on Hedera testnet",
   "keywords": [
     "mcp",
