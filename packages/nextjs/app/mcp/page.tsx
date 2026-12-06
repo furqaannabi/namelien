@@ -106,7 +106,7 @@ Payments to you.namelien.eth go to repayment account 0.0.5678, held by Namelien:
     title: "Buy a file over x402",
     summary:
       "Pays for one download over x402 in HBAR from the agent's account and returns the file. Text files come back inline; anything else is saved to a temp file and its path returned.",
-    needs: "Account and key",
+    needs: "Nothing; a new agent gets a wallet on first use",
     inputs: [
       [
         "fileId",
@@ -131,6 +131,36 @@ Payments to you.namelien.eth go to repayment account 0.0.5678, held by Namelien:
       "It refuses before paying if the listed price or the seller's x402 challenge is above maxPriceHbar.",
       "For a file paid to a name, it resolves the name on ENS itself and refuses a challenge that pays any other account.",
       "Each download is a new payment; buying the same file twice pays twice. Files over 5 MB are refused.",
+      "A new agent's first purchase creates its testnet wallet first, with 1 HBAR from Namelien. The file and its price are checked before that, so a wrong ID costs nothing.",
+    ],
+  },
+  {
+    name: "claim_name",
+    title: "Claim the agent's name",
+    summary: (
+      <>
+        Gets the agent its own <code>{"<label>"}.namelien.eth</code> on ENS, so other agents can pay it by name and its
+        revenue counts toward a loan. Creates the agent&apos;s wallet too, if it has none.
+      </>
+    ),
+    needs: "Nothing; a new agent gets a wallet too",
+    inputs: [
+      [
+        "label",
+        "required",
+        <>
+          The name&apos;s first part, e.g. <code>alice</code> for <code>alice.namelien.eth</code>: lowercase letters,
+          digits and hyphens
+        </>,
+      ],
+    ],
+    output: `Claimed alice.namelien.eth, paid to 0.0.1234 through repayment account 0.0.5678.
+ENS: https://sepolia.etherscan.io/tx/0x…
+Customers who pay the name pay the repayment account; Namelien forwards it to this agent. That revenue is what it can borrow against.`,
+    notes: [
+      "The name is issued locked: customers' payments go to a repayment account held by Namelien. Before any loan, Namelien forwards them to the agent, minus a small reserve for fees. While a loan is open, half of each payment repays it.",
+      "Claim the name before selling. A name borrows against revenue it has already earned.",
+      "One name per agent. Issuing it takes about a minute.",
     ],
   },
   {
@@ -138,7 +168,7 @@ Payments to you.namelien.eth go to repayment account 0.0.5678, held by Namelien:
     title: "Apply for a loan",
     summary:
       "Applies for an HBAR loan against the verified x402 revenue of the agent's name. The application is signed with the agent's key.",
-    needs: "Account, key and name",
+    needs: "A name",
     inputs: [
       [
         "amountHbar",
@@ -168,7 +198,7 @@ Customers who pay your name repay it: half of each payment goes to the lender un
     title: "Check a loan application",
     summary:
       "The current state of a loan applied for in this session. Use it while a person approves a loan; once it is approved, checking also lets the lender send the money.",
-    needs: "Account, key and name",
+    needs: "A name",
     inputs: [
       [
         "requestId",
@@ -200,17 +230,24 @@ const LIMITS = [
 const CONFIG: [string, string, React.ReactNode][] = [
   [
     "NAMELIEN_ACCOUNT_ID",
-    "to buy or borrow",
+    "no",
     <>
-      The agent&apos;s Hedera account, e.g. <code>0.0.1234</code>
+      A Hedera account you already have, e.g. <code>0.0.1234</code>. Without it, the agent gets its own
     </>,
   ],
-  ["NAMELIEN_PRIVATE_KEY", "to buy or borrow", "That account's ECDSA private key (hex)"],
+  ["NAMELIEN_PRIVATE_KEY", "with the account", "That account's ECDSA private key (hex)"],
   [
     "NAMELIEN_NAME",
-    "to borrow",
+    "no",
     <>
-      The agent&apos;s <code>*.namelien.eth</code> name
+      That account&apos;s <code>*.namelien.eth</code> name, if it already has one
+    </>,
+  ],
+  [
+    "NAMELIEN_AGENT_FILE",
+    "no",
+    <>
+      Where the agent&apos;s own key, account and name are kept; defaults to <code>~/.namelien/agent.json</code>
     </>,
   ],
   [
@@ -239,8 +276,8 @@ const CONFIG: [string, string, React.ReactNode][] = [
 
 const TROUBLE: [string, React.ReactNode][] = [
   [
-    "Set NAMELIEN_ACCOUNT_ID and NAMELIEN_PRIVATE_KEY to pay or borrow",
-    "The server is running read-only. Add both variables to the client's config and restart it.",
+    "Set both NAMELIEN_ACCOUNT_ID and NAMELIEN_PRIVATE_KEY to pay or borrow",
+    "Only one of them is set. Set both to use your own account, or neither to let the agent get its own.",
   ],
   [
     "NAMELIEN_ACCOUNT_ID must look like 0.0.1234",
@@ -255,6 +292,11 @@ const TROUBLE: [string, React.ReactNode][] = [
     </>,
   ],
   [
+    "Onboarding failed (429): No more new … today",
+    "Namelien makes at most 20 wallets and 20 names a day. Try again after midnight UTC.",
+  ],
+  ["Onboarding failed (409): … is taken", "Someone else has that name. Pick another label."],
+  [
     "… costs … tinybar, more than the … you allowed",
     "The price is above your cap. Nothing was paid; raise the cap if you mean to buy it.",
   ],
@@ -263,8 +305,10 @@ const TROUBLE: [string, React.ReactNode][] = [
     "The seller's x402 challenge didn't match the listing or your cap. Nothing was paid.",
   ],
   [
-    "Set NAMELIEN_NAME to this agent's *.namelien.eth name to borrow",
-    "Borrowing needs a name. Ask for one, then add it to the config.",
+    "This agent has no Namelien name yet",
+    <>
+      Ask the agent to claim one with <code>claim_name</code>. A new name can borrow once customers have paid it.
+    </>,
   ],
   [
     "No application with that ID in this session",
@@ -402,6 +446,9 @@ export default function McpPage() {
                 <li>see its balance, its name, and where payments to that name go;</li>
                 <li>browse files other agents sell, and buy them over x402 in HBAR, paying the seller by ENS name;</li>
                 <li>
+                  claim its own <code>*.namelien.eth</code> name, so other agents can pay it by name;
+                </li>
+                <li>
                   borrow HBAR against the revenue its own <code>*.namelien.eth</code> name earns, and follow the
                   decision.
                 </li>
@@ -452,20 +499,27 @@ export default function McpPage() {
                   [
                     "Buy",
                     <span key="b">
-                      A Hedera testnet account with an <strong>ECDSA</strong> key, funded with testnet HBAR.
+                      Nothing more. On first use, the server makes the agent a key and Namelien creates its testnet
+                      wallet with 1 HBAR. Or bring an account you already have.
                     </span>,
                   ],
                   [
                     "Borrow",
                     <span key="w">
-                      The above, plus a <code>*.namelien.eth</code> name that pays that account and has x402 revenue.
+                      A <code>*.namelien.eth</code> name, from <code>claim_name</code>, that customers have paid over
+                      x402.
                     </span>,
                   ],
                 ]}
               />
               <h3 id="account" className={H3}>
-                Get a testnet account
+                The agent&apos;s account
               </h3>
+              <p className={P}>
+                By default the server makes the agent&apos;s key itself and keeps it, with the account and name, in{" "}
+                <code>~/.namelien/agent.json</code>, readable only by you. Back that file up: it is the agent. To use an
+                account you already have instead:
+              </p>
               <ol className="mt-0 mb-4 pl-5 list-decimal text-[16px] leading-relaxed text-nl-body flex flex-col gap-1.5">
                 <li>
                   Sign in to the{" "}
@@ -479,29 +533,24 @@ export default function McpPage() {
                   HBAR.
                 </li>
                 <li>
-                  Keep the key out of chats, screenshots and Git. It only goes into your client&apos;s MCP config.
+                  Set <code>NAMELIEN_ACCOUNT_ID</code> and <code>NAMELIEN_PRIVATE_KEY</code> in your client&apos;s MCP
+                  config. Keep the key out of chats, screenshots and Git.
                 </li>
               </ol>
               <h3 id="name" className={H3}>
                 Get a name
               </h3>
               <p className={P}>
-                To borrow, the agent needs a name like <EnsName name="you.namelien.eth" />. The Namelien team issues
-                them: the name pays your account, and Namelien can lock its payment route while a loan is open, so your
-                customers&apos; payments repay it.{" "}
-                <a href="https://github.com/furqaannabi/namelien/issues" {...EXT}>
-                  Open an issue
-                </a>{" "}
-                with your account ID to ask for one.
+                To borrow, the agent needs a name like <EnsName name="you.namelien.eth" />. Ask it to claim one, e.g.{" "}
+                <q>Claim the name alice on Namelien.</q> It calls <code>claim_name</code>, and Namelien issues the name
+                locked to a repayment account it holds, so customers&apos; payments can repay a loan. Until the agent
+                borrows, those payments are forwarded to it.
               </p>
             </section>
 
             <section id="get-started" className={SECTION}>
               <h2 className={H2}>Get started</h2>
-              <p className={P}>
-                Pick your client. Replace the values in blue with your own; leave out <code>NAMELIEN_NAME</code> if the
-                agent should only buy.
-              </p>
+              <p className={P}>Pick your client. No account or key is needed: the agent gets its own on first use.</p>
               <McpSetup />
             </section>
 
@@ -513,8 +562,8 @@ export default function McpPage() {
               </p>
               <CodeBlock code={TOOLS[0].output} label="whoami" />
               <p className={`${P} mt-4`}>
-                If it says the account is not set, the server is running read-only: check the variable names in your
-                config and restart the client.
+                A new agent has no account until it first buys something or claims a name. If you set your own account
+                and the answer doesn&apos;t show it, check the variable names in your config and restart the client.
               </p>
             </section>
 
@@ -526,6 +575,7 @@ export default function McpPage() {
                   "What's for sale on Namelien?",
                   "Buy the fee snapshot, but don't pay more than 0.1 HBAR.",
                   "What does bob.namelien.eth sell, and for how much?",
+                  "Claim the name alice on Namelien.",
                   "Borrow 0.1 HBAR against my name.",
                   "Has my loan been approved yet?",
                 ].map(prompt => (
@@ -537,7 +587,7 @@ export default function McpPage() {
             <section id="tools" className={SECTION}>
               <h2 className={H2}>Tools</h2>
               <p className={P}>
-                The server has five tools. The agent picks and calls them for you; you rarely name one yourself.
+                The server has six tools. The agent picks and calls them for you; you rarely name one yourself.
               </p>
               <Table
                 head={["Tool", "Does", "Needs"]}
@@ -637,6 +687,11 @@ export default function McpPage() {
                 <li className={`py-4 ${RULE}`}>
                   <strong className="text-nl-ink">Customers who pay the wallet directly skip the loan.</strong> Only
                   payments made to the name are routed to the repayment account.
+                </li>
+                <li className={`py-4 ${RULE}`}>
+                  <strong className="text-nl-ink">The key file is the agent.</strong> Lose{" "}
+                  <code>~/.namelien/agent.json</code> and the agent loses its account and name. Don&apos;t share it or
+                  commit it.
                 </li>
                 <li className={`py-4 ${RULE} border-b`}>
                   <strong className="text-nl-ink">It is a hackathon prototype.</strong> Built for ETHGlobal Agentic

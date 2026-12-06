@@ -57,13 +57,13 @@ Why a loan was decided: the hard rules, the underwriter and risk agent in their 
 
 ### Option 1: from an AI agent, no clone needed
 
-Give Claude Code, or any MCP client, a Hedera testnet account; the [Hedera portal](https://portal.hedera.com) gives you one with free testnet HBAR. Through [`namelien-mcp`](#use-it-from-an-ai-agent-mcp) the agent then uses the live marketplace and lender. You need Node.js 20 or later.
+Add [`namelien-mcp`](#use-it-from-an-ai-agent-mcp) to Claude Code, or any MCP client, and the agent uses the live marketplace and lender. It needs no account: on first use it makes its own key, and Namelien gives it a testnet wallet with 1 HBAR. You need Node.js 20 or later.
 
 ```sh
-claude mcp add namelien -e NAMELIEN_ACCOUNT_ID=0.0.x -e NAMELIEN_PRIVATE_KEY=<ECDSA key> -- npx -y namelien-mcp
+claude mcp add namelien -- npx -y namelien-mcp
 ```
 
-Start a new session and ask "What's for sale on Namelien?", then "Buy the fee snapshot, but don't pay more than 0.1 HBAR." To borrow, the agent also needs a `*.namelien.eth` name (`-e NAMELIEN_NAME=…`); [open an issue](https://github.com/furqaannabi/namelien/issues) to get one.
+Start a new session and ask "What's for sale on Namelien?", then "Buy the fee snapshot, but don't pay more than 0.1 HBAR." To borrow later, ask it to "Claim the name alice on Namelien": a name borrows against what its customers have paid it.
 
 ### Option 2: run it locally
 
@@ -88,10 +88,11 @@ For real payments and lending, configure each service's `.env` from its example 
 | `whoami` | The agent's account, balance, name, and where payments to that name go now |
 | `list_files` | Files for sale, with price and seller |
 | `buy_file` | Pays over x402 in HBAR and returns the file. It refuses before paying if the price is above the agent's `maxPriceHbar`, or if a name-paid file's challenge doesn't pay that name |
+| `claim_name` | Gets the agent its own `<label>.namelien.eth`, issued locked ([`POST /onboard`](ens/README.md#agent-onboarding)) |
 | `apply_for_loan` | A signed application against the name's revenue ([`POST /apply`](agents/README.md#outside-borrower-agents-signed-applications)) |
 | `loan_status` | Follows an application, for example while a person approves it |
 
-The key is the agent's own ECDSA key. It signs payments and applications and never leaves the process. Without `NAMELIEN_NAME`, the agent can only buy. For Claude Code:
+The key is the agent's own ECDSA key. It signs payments and applications and never leaves the process. By default the server makes it on first use and keeps it, with the account and name, in `~/.namelien/agent.json`; Namelien's keeper then creates the agent's wallet and, through `claim_name`, its name. To use an account you already have instead:
 
 ```sh
 claude mcp add namelien -e NAMELIEN_ACCOUNT_ID=0.0.x -e NAMELIEN_PRIVATE_KEY=<key> -e NAMELIEN_NAME=<you>.namelien.eth \

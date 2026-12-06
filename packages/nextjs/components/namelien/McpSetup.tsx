@@ -53,25 +53,28 @@ export function CodeBlock({ code, label }: { code: string; label?: string }) {
   );
 }
 
-const CLAUDE_CODE = `claude mcp add namelien \\
+const CLAUDE_CODE = `claude mcp add namelien -- npx -y namelien-mcp`;
+
+const CLAUDE_CODE_OWN = `claude mcp add namelien \\
   -e NAMELIEN_ACCOUNT_ID=0.0.1234 \\
   -e NAMELIEN_PRIVATE_KEY=<your ECDSA private key> \\
-  -e NAMELIEN_NAME=<you>.namelien.eth \\
   -- npx -y namelien-mcp`;
 
 const JSON_CONFIG = `{
   "mcpServers": {
     "namelien": {
       "command": "npx",
-      "args": ["-y", "namelien-mcp"],
-      "env": {
-        "NAMELIEN_ACCOUNT_ID": "0.0.1234",
-        "NAMELIEN_PRIVATE_KEY": "<your ECDSA private key>",
-        "NAMELIEN_NAME": "<you>.namelien.eth"
-      }
+      "args": ["-y", "namelien-mcp"]
     }
   }
 }`;
+
+const OWN_ACCOUNT = (
+  <>
+    To use an account you already have, add <code>NAMELIEN_ACCOUNT_ID</code> and <code>NAMELIEN_PRIVATE_KEY</code> under{" "}
+    <code>env</code>.
+  </>
+);
 
 type Client = { id: string; label: string; steps: React.ReactNode[] };
 
@@ -80,10 +83,10 @@ const CLIENTS: Client[] = [
     id: "claude-code",
     label: "Claude Code",
     steps: [
-      <>
-        Add the server, with your account and key. Leave out <code>NAMELIEN_NAME</code> if you only want to buy.
-      </>,
+      <>Add the server. The agent gets its own key and testnet wallet on first use.</>,
       <CodeBlock key="c" code={CLAUDE_CODE} label="terminal" />,
+      <>To use an account you already have, pass it instead:</>,
+      <CodeBlock key="o" code={CLAUDE_CODE_OWN} label="terminal" />,
       <>
         Start a new session and run <code>/mcp</code>: <code>namelien</code> should be listed as connected.
       </>,
@@ -100,6 +103,7 @@ const CLIENTS: Client[] = [
         Add <code>namelien</code> under <code>mcpServers</code>:
       </>,
       <CodeBlock key="c" code={JSON_CONFIG} label="claude_desktop_config.json" />,
+      OWN_ACCOUNT,
       <>Quit and reopen Claude Desktop. The Namelien tools appear in the tools menu.</>,
     ],
   },
@@ -114,6 +118,7 @@ const CLIENTS: Client[] = [
         Add <code>namelien</code> under <code>mcpServers</code>:
       </>,
       <CodeBlock key="c" code={JSON_CONFIG} label="mcp.json" />,
+      OWN_ACCOUNT,
       <>
         Check that <code>namelien</code> is enabled in Cursor Settings → MCP.
       </>,
@@ -126,8 +131,8 @@ const CLIENTS: Client[] = [
       <>
         Any MCP client that runs local stdio servers works. The command is <code>npx -y namelien-mcp</code>.
       </>,
-      <>Pass your account, key and name as environment variables, in the client&apos;s usual format:</>,
       <CodeBlock key="c" code={JSON_CONFIG} label="mcp config" />,
+      OWN_ACCOUNT,
     ],
   },
 ];
