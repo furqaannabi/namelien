@@ -35,6 +35,13 @@ Experimental testnet prototype. The [first loan and repayment](docs/MONEY.md#loa
 3. Disburse HBAR, collect a share of x402 payments, and forward the remainder to the borrower.
 4. Record decisions and repayments on HCS; release the payment route after verified repayment.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/diagrams/name-lifecycle-dark.svg" />
+    <img src="docs/assets/diagrams/name-lifecycle-light.svg" alt="An agent gets a wallet and a locked name; it borrows while locked, and the keeper releases the name after repayment is logged on HCS, then locks it again before the next loan" width="680" />
+  </picture>
+</p>
+
 Namelien controls the repayment account between sweeps. Customers who pay the borrower's wallet directly bypass the ENS route.
 
 ## Dashboard

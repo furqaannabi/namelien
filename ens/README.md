@@ -2,6 +2,13 @@
 
 This is Apurva's part of Namelien. It issues borrower subnames under `namelien.eth` on **ENSv2 (Beta) on Sepolia**, and keeps each borrower's payment route locked to Namelien while a loan is open. It uses npm with its own lockfile, like `agents/`.
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../docs/assets/diagrams/name-lifecycle-dark.svg" />
+    <img src="../docs/assets/diagrams/name-lifecycle-light.svg" alt="An agent gets a wallet and a locked name; it borrows while locked, and the keeper releases the name after repayment is logged on HCS, then locks it again before the next loan" width="680" />
+  </picture>
+</p>
+
 ```sh
 npm --prefix ens ci
 npm --prefix ens test
@@ -20,6 +27,15 @@ npm --prefix ens run issue -- --label bob --borrower 0x<borrower EVM address> \
 ```
 
 ## What a borrower name contains
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="../docs/assets/diagrams/payment-routing-dark.svg" />
+    <img src="../docs/assets/diagrams/payment-routing-light.svg" alt="A payment to bob.namelien.eth goes to the repayment account while the name is locked, where the sweeper pays the lender its share and forwards the rest to the agent; once released it goes straight to the agent" width="560" />
+  </picture>
+</p>
+
+The name's Hedera address record decides where a customer's payment lands. These are its records:
 
 | Record | Value | Who can edit it |
 | --- | --- | --- |
