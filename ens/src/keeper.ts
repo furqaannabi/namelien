@@ -5,6 +5,8 @@
 //   release: on a timer, once every loan under the name is repaid and the
 //            repayment is on HCS (agents/README.md, "dashboard and ENS release")
 //   lock:    POST /lock/<name> (keeper token), before a borrower applies again
+//   onboard: POST /onboard (signed by the agent), a wallet and/or a name for an
+//            agent, with nobody involved (src/onboard.ts)
 //
 // Everything here is pure or injected, so it is tested without a chain.
 import {
@@ -13,6 +15,7 @@ import {
   type ServerResponse,
 } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { OnboardError } from "./onboard.ts";
 
 export type KeeperLoan = {
   id: string;
@@ -144,6 +147,9 @@ export type KeeperDeps = {
     saveRepayment?: string,
   ): Promise<RouteChange>;
   keeperToken: string;
+  // Gives an agent a wallet and/or a name (createOnboarding().onboard). Without
+  // it, POST /onboard answers 404.
+  onboard?: (body: unknown) => Promise<unknown>;
   log?: (line: string) => void;
   now?: () => number;
 };
@@ -248,8 +254,9 @@ export function createKeeper(deps: KeeperDeps) {
   }
 
   const server = createServer(async (req, res) => {
+    let path = "";
     try {
-      const path = new URL(req.url ?? "/", "http://localhost").pathname;
+      path = new URL(req.url ?? "/", "http://localhost").pathname;
       if (req.method === "GET" && path === "/health")
         return send(res, 200, { status: "ok" });
       const match = /^\/lock\/([^/]+)$/.exec(path);
@@ -261,15 +268,22 @@ export function createKeeper(deps: KeeperDeps) {
           throw new HttpError(404, "Not a namelien.eth borrower name");
         return send(res, 200, await lock(name));
       }
+      if (req.method === "POST" && path === "/onboard" && deps.onboard) {
+        const body = await readJson(req);
+        const onboard = deps.onboard;
+        // Issuing a name writes with the same key and nonce as locks and releases.
+        const result = await serial(() => onboard(body));
+        return send(res, 200, result);
+      }
       send(res, 404, { error: "Not found" });
     } catch (error) {
-      if (error instanceof HttpError)
+      if (error instanceof HttpError || error instanceof OnboardError)
         return send(res, error.status, { error: error.message });
       log(
-        `lock failed: ${error instanceof Error ? error.message.split("\n")[0] : error}`,
+        `${req.method} ${path} failed: ${error instanceof Error ? error.message.split("\n")[0] : error}`,
       );
       send(res, 502, {
-        error: "Could not change the name on Sepolia; try again",
+        error: path === "/onboard" ? "Could not finish onboarding; send the request again" : "Could not change the name on Sepolia; try again",
       });
     }
   });
@@ -286,6 +300,24 @@ class HttpError extends Error {
     message: string,
   ) {
     super(message);
+  }
+}
+
+// Onboarding requests are a few hundred bytes.
+const MAX_BODY_BYTES = 4096;
+
+async function readJson(req: IncomingMessage): Promise<unknown> {
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += (chunk as Buffer).length;
+    if (size > MAX_BODY_BYTES) throw new HttpError(413, "Request too large");
+    chunks.push(chunk as Buffer);
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch {
+    throw new HttpError(400, "Send a JSON body");
   }
 }
 

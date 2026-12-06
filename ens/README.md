@@ -7,7 +7,7 @@ npm --prefix ens ci
 npm --prefix ens test
 npm --prefix ens run show            # namelien.eth status (read-only, no key)
 npm --prefix ens run show -- bob     # one borrower's records and lock state
-npm --prefix ens run keeper          # automatic release, and POST /lock (needs the key)
+npm --prefix ens run keeper          # automatic release, POST /lock and POST /onboard (needs the key)
 ```
 
 To write on-chain, copy `.env.example` to `ens/.env` and add the private key of the wallet that owns `namelien.eth`. Then:
@@ -79,3 +79,41 @@ It waits for the Sepolia receipt and answers `{repaymentAccountId, changed, lock
 The keeper only ever moves a name between its own two accounts, both read from its records. By hand, `npm --prefix ens run set-payment-account -- --label bob --account 0.0.<account>` does the same.
 
 Limit: the release is checked right before the write, but a loan approved in the seconds while that transaction is mined would see the route change; the underwriter rechecks the lock reference before sending money, so it would stop that transfer rather than lend unsecured.
+
+## Agent onboarding (POST /onboard)
+
+An agent gets a Hedera testnet wallet and a borrower name by itself, without contacting us. The keeper serves this when `NAMELIEN_ONBOARD_ACCOUNT_ID`, `NAMELIEN_ONBOARD_PRIVATE_KEY` and `NAMELIEN_REPAYMENT_PUBLIC_KEY` are set; with none of them set, `POST /onboard` answers 404.
+
+- **Wallet:** an agent that sends no `accountId` gets a new account for its key, aliased to its EVM address, with 1 testnet HBAR. The onboarding account pays for it, never the lender.
+- **Name:** an agent that sends a `label` gets `<label>.namelien.eth`, issued locked exactly like `npm run issue`. It is owned by the agent's EVM address, its Hedera record is the agent's account, and customers pay a new repayment account. That account is created under `NAMELIEN_REPAYMENT_PUBLIC_KEY`, the public half of the sweeper's `NAMELIEN_REPAYMENT_PRIVATE_KEY` in `agents/.env`, so the sweeper collects from it with no change.
+
+Both are optional and can come in one request or two (wallet first, name when the agent first borrows). Each step is saved before the next (`ens/data/onboard.json`, or `NAMELIEN_ONBOARD_STATE_PATH`), so a request that fails halfway is safe to send again, and sending it again after it succeeded returns what the agent already has.
+
+**Request.** No bearer token: the agent signs with its own ECDSA key, so only the key's holder can get a wallet or name for it.
+
+```jsonc
+{
+  "publicKey": "02…",            // compressed ECDSA public key, 66 hex
+  "accountId": "0.0.1234",       // optional: the agent's account, whose key must be publicKey
+  "label": "bob",                // optional: the name to claim
+  "expiresAt": "2026-12-06T10:05:00.000Z", // at most 10 minutes ahead
+  "signature": "…"               // 128 hex: the key's signature over the text below, UTF-8
+}
+```
+
+The signed text is these six lines joined with `\n`, with `new` or `none` for a missing account or label:
+
+```text
+Namelien onboarding v1
+network: hedera:testnet
+key: <publicKey>
+account: <accountId or new>
+name: <label or none>
+expires: <expiresAt>
+```
+
+In TypeScript with `@hiero-ledger/sdk`: `Buffer.from(key.sign(new TextEncoder().encode(text))).toString("hex")`, where `key` is the agent's `PrivateKey` and `publicKey` is `key.publicKey.toStringRaw()`.
+
+**Reply (200).** `{accountId, evmAddress, walletCreated, nameCreated, name?, repaymentAccountId?, transactionHash?}`. Errors are `{error}` with: 400 for a bad field, an expired request or a reserved label; 401 when the signature doesn't match; 403 when `accountId`'s key is not `publicKey`; 409 when the name is taken or the agent already has a different one; 413 over 4 KB; 429 past the daily caps (20 new wallets and 20 new names a day across all agents); 502 when Hedera or Sepolia failed, which is safe to retry.
+
+Limits: one name per agent key and per account. The keeper listens on 127.0.0.1, so agents reach `/onboard` only through a public route to it (nginx on the deploy). Name issuing queues behind locks and releases, which share its Sepolia key, and takes about a minute.
