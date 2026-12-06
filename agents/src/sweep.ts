@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { mkdir, open, readFile, rename, unlink } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Hbar, TransactionId, TransferTransaction } from "@hiero-ledger/sdk";
-import { account, amount, object, transactionId } from "./domain.ts";
+import { account, amount, object, text, transactionId } from "./domain.ts";
 import { type Loan } from "./book.ts";
 import { sdkTransactionId } from "./hedera.ts";
 
@@ -123,6 +123,64 @@ export function sweepTargets(
   });
 }
 
+// An agent the keeper onboarded with a locked name (ens/data/onboard.json).
+// Customers who pay the name pay its repayment account from the start, before
+// any loan, so the sweep must forward that revenue too.
+export type OnboardedAgent = {
+  name: string;
+  accountId: string;
+  repaymentAccountId: string;
+};
+
+// Records still being set up (no name or repayment account yet) are skipped.
+export function onboardedAgents(state: unknown): OnboardedAgent[] {
+  return Object.values(object(object(state).agents ?? {})).flatMap((value) => {
+    const record = object(value);
+    if (record.name === undefined || record.repaymentAccountId === undefined)
+      return [];
+    return [
+      {
+        name: text(record.name, /^[a-z0-9-]{1,63}\.namelien\.eth$/, "name"),
+        accountId: account(record.accountId),
+        repaymentAccountId: account(record.repaymentAccountId),
+      },
+    ];
+  });
+}
+
+// Accounts a loan already covers keep the loan's rules; the rest have nothing
+// owed, so everything above the reserve goes to the agent.
+export function onboardedTargets(
+  agents: OnboardedAgent[],
+  covered: SweepTarget[],
+  lenderAccountId: string,
+): SweepTarget[] {
+  const taken = new Set(covered.map((target) => target.repaymentAccountId));
+  const groups = new Map<string, OnboardedAgent[]>();
+  for (const agent of agents) {
+    if (taken.has(agent.repaymentAccountId)) continue;
+    const id = agent.repaymentAccountId;
+    groups.set(id, [...(groups.get(id) ?? []), agent]);
+  }
+  return [...groups].map(([repaymentAccountId, group]) => {
+    const target: SweepTarget = {
+      repaymentAccountId,
+      borrowerName: group[0].name,
+      borrowerAccountId: group[0].accountId,
+    };
+    const accounts = [
+      lenderAccountId,
+      repaymentAccountId,
+      target.borrowerAccountId,
+    ];
+    if (new Set(accounts).size !== accounts.length)
+      target.hold = "lender, repayment and borrower accounts must be distinct";
+    else if (group.length > 1)
+      target.hold = "repayment account is shared by several borrowers";
+    return target;
+  });
+}
+
 export function planSweep(
   target: SweepTarget,
   balanceTinybar: string,
@@ -180,6 +238,8 @@ export function sweepTransfer(
 export type SweepDeps = {
   lenderAccountId: string;
   loans(): Promise<Loan[]>;
+  // Agents onboarded with a name; their repayment accounts may have no loan yet.
+  onboarded?(): Promise<OnboardedAgent[]>;
   // Mirror balance and the consensus time (ms) it reflects; it lags by seconds.
   balance(accountId: string): Promise<{ tinybar: string; asOf: number }>;
   prepareTransactionId(payerAccountId: string): string;
@@ -237,10 +297,7 @@ export class Sweeper {
         .map((sweep) => sweep.repaymentAccountId),
     );
     const created: Sweep[] = [];
-    for (const target of sweepTargets(
-      await this.deps.loans(),
-      this.deps.lenderAccountId,
-    )) {
+    for (const target of await this.targets()) {
       if (target.hold) {
         this.log(`${target.borrowerName}: holding funds, ${target.hold}`);
         continue;
@@ -261,6 +318,19 @@ export class Sweeper {
       }
     }
     return created;
+  }
+
+  private async targets(): Promise<SweepTarget[]> {
+    const lender = this.deps.lenderAccountId;
+    const targets = sweepTargets(await this.deps.loans(), lender);
+    if (!this.deps.onboarded) return targets;
+    try {
+      const agents = await this.deps.onboarded();
+      return [...targets, ...onboardedTargets(agents, targets, lender)];
+    } catch (error) {
+      this.log(`onboarding state: ${message(error)}`);
+      return targets;
+    }
   }
 
   // A balance older than the last sweep's outcome would count money already moved.

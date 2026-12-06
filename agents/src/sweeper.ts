@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import {
   AccountId,
   Client,
@@ -11,6 +13,7 @@ import { account, object, transactionId } from "./domain.ts";
 import { type Loan } from "./book.ts";
 import { MirrorNode } from "./revenue.ts";
 import {
+  onboardedAgents,
   SWEEP_POLICY,
   Sweeper,
   SweepStore,
@@ -73,6 +76,13 @@ async function api(path: string, init: RequestInit = {}): Promise<Response> {
   return response;
 }
 
+// The keeper's onboarding state, on the same host. A missing file means no
+// agent has been onboarded with a name yet.
+const onboardStatePath = resolve(
+  process.env.NAMELIEN_ONBOARD_STATE_PATH ??
+    fileURLToPath(new URL("../../ens/data/onboard.json", import.meta.url)),
+);
+
 const store = new SweepStore(
   resolve(process.env.NAMELIEN_SWEEP_STATE_PATH ?? "data/sweeps.json"),
 );
@@ -105,6 +115,16 @@ const sweeper = new Sweeper(
         tinybar: String(balance.balance),
         asOf: Math.floor(Number(balance.timestamp) * 1000),
       };
+    },
+    onboarded: async () => {
+      try {
+        return onboardedAgents(
+          JSON.parse(await readFile(onboardStatePath, "utf8")),
+        );
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+        throw error;
+      }
     },
     prepareTransactionId: (payer) =>
       TransactionId.generate(AccountId.fromString(payer)).toString(),
